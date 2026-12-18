@@ -13,6 +13,10 @@ A Windows uninstaller in the spirit of Revo Uninstaller: it runs a program's own
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 1.6
+- **Background analysis** (Processes → Analyze background) — lists programs that run in the background without being part of Windows, drivers or security software: tray programs, updaters, helpers, and anything suspicious (a Windows process name outside the Windows folder, a non-Microsoft program inside the Windows folder, or an unsigned program with no publisher running from AppData / Temp / Downloads). For each: CPU, memory, how it starts with Windows, and the program it belongs to. Actions: end it, turn off its autostart (with a backup), or remove it deeply
+- User content folders (Downloads, Pictures, Music, Videos, OneDrive, Public) are now protected from deletion
+
 ## New in 1.5
 - **Process manager** — live CPU and memory of every process, which installed program it belongs to; end a process (core Windows processes are protected), open its location, or uninstall its program
 - **Driver cleanup** — finds old driver versions in the driver store. Only packages that have a newer version and are not used by any device are offered; removal uses `pnputil /delete-driver` without `/force`

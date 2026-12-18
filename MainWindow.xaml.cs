@@ -321,8 +321,13 @@ public partial class MainWindow : Window
             return;
         }
         if (dlg.Result == null) return;
+        await RunForcedAsync(dlg.Result);
+    }
 
-        var p = dlg.Result;
+    /// <summary>Forced uninstall of a program that has no (working) uninstall entry: close it, scan, show leftovers.</summary>
+    private async Task RunForcedAsync(InstalledProgram p)
+    {
+        if (_busy) return;
         try
         {
             SetBusy(true, "ScanningLeftovers");

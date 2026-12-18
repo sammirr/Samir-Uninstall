@@ -172,6 +172,9 @@
 
                 <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="PmAnalyzeButton" Click="PmAnalyze_Click" Style="{StaticResource AccentButton}"
+                                Content="{Binding [BgAnalyze], Source={x:Static s:Loc.Instance}}"
+                                ToolTip="{Binding [BgHint], Source={x:Static s:Loc.Instance}}"/>
                         <Button x:Name="PmOpenButton" Click="PmOpenLocation_Click"
                                 Content="{Binding [PmOpenLocation], Source={x:Static s:Loc.Instance}}"/>
                         <Button x:Name="PmUninstallButton" Click="PmUninstall_Click"

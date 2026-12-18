@@ -120,6 +120,24 @@ public static class SafetyGuard
         Add(Environment.SpecialFolder.Startup);
         Add(Environment.SpecialFolder.CommonStartup);
 
+        // The user's own content folders
+        Add(Environment.SpecialFolder.MyPictures);
+        Add(Environment.SpecialFolder.MyMusic);
+        Add(Environment.SpecialFolder.MyVideos);
+        Add(Environment.SpecialFolder.Favorites);
+        Add(Environment.SpecialFolder.CommonPictures);
+        Add(Environment.SpecialFolder.CommonMusic);
+        Add(Environment.SpecialFolder.CommonVideos);
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrEmpty(profile))
+        {
+            foreach (var sub in new[] { "Downloads", "OneDrive", "Saved Games", "Contacts", "Links", "Searches", "3D Objects" })
+                set.Add(Norm(Path.Combine(profile, sub)));
+            set.Add(Norm(Path.Combine(Path.GetDirectoryName(profile) ?? profile, "Public")));
+        }
+        var oneDrive = Environment.GetEnvironmentVariable("OneDrive");
+        if (!string.IsNullOrEmpty(oneDrive)) set.Add(Norm(oneDrive));
+
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(local))
         {

@@ -115,6 +115,7 @@ public partial class MainWindow
         PmEndButton.IsEnabled = r != null && ProcessService.PolicyFor(r) != KillPolicy.Blocked;
         PmOpenButton.IsEnabled = r != null && r.Path != "";
         PmUninstallButton.IsEnabled = r?.Owner != null && !_busy;
+        PmAnalyzeButton.IsEnabled = !_busy;
     }
 
     private void ProcessMenu_Opened(object sender, RoutedEventArgs e)
@@ -122,6 +123,91 @@ public partial class MainWindow
         var r = SelectedProcess;
         foreach (var item in ProcessMenu.Items.OfType<MenuItem>()) item.IsEnabled = r != null;
         PmMenuUninstall.IsEnabled = r?.Owner != null && !_busy;
+    }
+
+    // ── Background analysis ──
+
+    private async void PmAnalyze_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        PmAnalyzeButton.IsEnabled = false;
+        var oldCursor = Cursor;
+        Cursor = System.Windows.Input.Cursors.Wait;
+        List<BackgroundFinding> findings;
+        try
+        {
+            var programs = _all.ToList();
+            var progress = new Progress<string>(t => PmStatusText.Text = t);
+            findings = await Task.Run(() =>
+                BackgroundAnalyzer.Analyze(ProcessService.BuildOwnerList(programs), progress));
+        }
+        catch (Exception ex)
+        {
+            PmStatusText.Text = Loc.F("ErrorPrefix", ex.Message);
+            return;
+        }
+        finally
+        {
+            Cursor = oldCursor;
+            PmAnalyzeButton.IsEnabled = true;
+        }
+
+        var win = new BackgroundWindow(findings) { Owner = this };
+        win.ShowDialog();
+        if (win.RemoveRequest != null) await DeepRemoveAsync(win.RemoveRequest);
+        _ = SampleProcessesAsync();
+    }
+
+    /// <summary>
+    /// "Remove deeply" from the background analysis:
+    ///  • program in the list → its normal (fingerprint + uninstaller + leftovers) removal
+    ///  • program not in the list, in its own folder → forced uninstall of that folder
+    ///  • exe directly in a shared/user folder (e.g. Downloads) → only the exe and its autostart entries
+    /// </summary>
+    private async Task DeepRemoveAsync(BackgroundFinding f)
+    {
+        BackgroundWindow.EndAll(f);   // running processes would block the removal
+
+        if (f.Owner != null)
+        {
+            var target = _all.FirstOrDefault(p => p.SubKeyName == f.Owner.SubKeyName && p.Hive == f.Owner.Hive && p.View == f.Owner.View)
+                         ?? f.Owner;
+            ShowPage(NavPrograms);
+            await RunUninstallAsync(new List<InstalledProgram> { target });
+            return;
+        }
+
+        string folder;
+        try { folder = SafetyGuard.Norm(System.IO.Path.GetDirectoryName(f.Path) ?? ""); } catch { folder = ""; }
+
+        if (folder != "" && SafetyGuard.IsPathSafeToDelete(folder))
+        {
+            ShowPage(NavPrograms);
+            await RunForcedAsync(new InstalledProgram
+            {
+                Name = f.Title, Publisher = f.Company, InstallLocation = folder, IsForced = true,
+                Hive = Microsoft.Win32.RegistryHive.LocalMachine, View = Microsoft.Win32.RegistryView.Registry64
+            });
+            return;
+        }
+
+        // The exe sits in a folder that must not be removed — offer the file and its autostart entries only
+        var items = new List<LeftoverItem>();
+        if (SafetyGuard.IsPathSafeToDelete(f.Path) && System.IO.File.Exists(f.Path))
+            items.Add(new LeftoverItem { Kind = LeftoverKind.File, Path = f.Path, Confidence = Confidence.High, Reason = Loc.T("BgR_Exe") });
+        foreach (var s in f.Startup)
+        {
+            var item = s.Kind switch
+            {
+                StartupKind.RunKey => new LeftoverItem { Kind = LeftoverKind.StartupEntry, Path = s.Location, ValueName = s.ValueName, Confidence = Confidence.High, Reason = Loc.F("R_Startup", s.Command) },
+                StartupKind.StartupFolder => new LeftoverItem { Kind = LeftoverKind.Shortcut, Path = s.Location, Confidence = Confidence.High, Reason = Loc.T("R_StartupFolder") },
+                StartupKind.Task => new LeftoverItem { Kind = LeftoverKind.ScheduledTask, Path = s.Location, Confidence = Confidence.High, Reason = Loc.T("R_TaskRuns") },
+                _ => new LeftoverItem { Kind = LeftoverKind.Service, Path = s.Location, Confidence = Confidence.High, Reason = Loc.F("R_Service", s.Command) }
+            };
+            items.Add(item);
+        }
+        foreach (var i in items) { i.ProgramName = f.Title; i.IsSelected = true; }
+        ShowLeftovers(f.Title, items, false, new List<string>());
     }
 
     // ── Actions ──
