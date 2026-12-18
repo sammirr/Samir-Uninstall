@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows.Media;
 using Microsoft.Win32;
 using SamirUninstaller.Services;
@@ -5,8 +6,22 @@ using SamirUninstaller.Services;
 namespace SamirUninstaller.Models;
 
 /// <summary>A program read from the registry "Uninstall" keys.</summary>
-public class InstalledProgram
+public class InstalledProgram : INotifyPropertyChanged
 {
+    private bool _isChecked;
+
+    /// <summary>Checkbox in the list (batch uninstall).</summary>
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set { if (_isChecked == value) return; _isChecked = value; PropertyChanged?.Invoke(this, new(nameof(IsChecked))); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>True for programs created by "Forced uninstall" (no registry entry).</summary>
+    public bool IsForced { get; set; }
+
     public string Name { get; set; } = "";
     public string Publisher { get; set; } = "";
     public string Version { get; set; } = "";

@@ -1,15 +1,22 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
 using SamirUninstaller.Models;
 using SamirUninstaller.Services;
 
 namespace SamirUninstaller.Views;
 
-/// <summary>Main window: sidebar navigation + Programs page. Settings and Backups are in partial files.</summary>
+/// <summary>
+/// Main window: sidebar navigation + Programs page.
+/// Other pages live in partial files: Store, Trace, Backups, Settings.
+/// </summary>
 public partial class MainWindow : Window
 {
     private List<InstalledProgram> _all = new();
+    private List<InstalledProgram> _view = new();
     private bool _busy;
 
     // The status line is kept as key + args so it can be re-translated on language change
@@ -31,32 +38,43 @@ public partial class MainWindow : Window
             await AutoCheckForUpdateAsync();
         };
         Status("Ready");
+        UpdateButtons();
     }
 
     private InstalledProgram? Selected => ProgramsGrid.SelectedItem as InstalledProgram;
+    private List<InstalledProgram> Checked => _all.Where(p => p.IsChecked).ToList();
 
     // ───────────── Navigation ─────────────
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (ProgramsPage == null || BackupsPage == null || SettingsPage == null) return; // during InitializeComponent
+        if (ProgramsPage == null || StorePage == null || TracePage == null || BackupsPage == null || SettingsPage == null)
+            return; // during InitializeComponent
 
-        ProgramsPage.Visibility = NavPrograms.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        BackupsPage.Visibility = NavBackups.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ProgramsPage.Visibility = Vis(NavPrograms);
+        StorePage.Visibility = Vis(NavStore);
+        TracePage.Visibility = Vis(NavTrace);
+        BackupsPage.Visibility = Vis(NavBackups);
+        SettingsPage.Visibility = Vis(NavSettings);
 
+        if (NavStore.IsChecked == true && !_storeLoaded) _ = LoadStoreAsync();
+        if (NavTrace.IsChecked == true) LoadTraces();
         if (NavBackups.IsChecked == true) LoadBackups();
+
+        static Visibility Vis(RadioButton r) => r.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ShowPage(RadioButton nav) => nav.IsChecked = true;
 
     private void OnLanguageChanged()
     {
-        ApplyFilter();                // counter
-        ProgramsGrid.Items.Refresh(); // "Scope" column
+        ApplyFilter();
+        ProgramsGrid.Items.Refresh();
         RenderStatus();
         RefreshSettingsTexts();
         LoadBackups();
+        LoadTraces();
+        UpdateStoreButtons();
     }
 
     // ───────────── Program list ─────────────
@@ -81,42 +99,110 @@ public partial class MainWindow : Window
         var q = SearchBox.Text.Trim();
         SearchPlaceholder.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var view = q.Length == 0
+        _view = q.Length == 0
             ? _all
             : _all.Where(p => p.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
                               p.Publisher.Contains(q, StringComparison.CurrentCultureIgnoreCase)).ToList();
 
-        ProgramsGrid.ItemsSource = view;
-        CountText.Text = Loc.F("CountAll", _all.Count) +
-                         (view.Count != _all.Count ? Loc.F("CountShown", view.Count) : "");
+        ProgramsGrid.ItemsSource = _view;
+        UpdateCounts();
         UpdateButtons();
+    }
+
+    private void UpdateCounts()
+    {
+        int chk = _all.Count(p => p.IsChecked);
+        if (CheckAllPrograms != null)
+            CheckAllPrograms.IsChecked = _view.Count > 0 && _view.All(p => p.IsChecked);
+        CountText.Text = Loc.F("CountAll", _all.Count) +
+                         (_view.Count != _all.Count ? Loc.F("CountShown", _view.Count) : "") +
+                         (chk > 0 ? Loc.F("CheckedCount", chk) : "");
     }
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadProgramsAsync();
     private void ProgramsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
 
-    private void ProgramsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    private void ProgramCheck_Click(object sender, RoutedEventArgs e)
     {
-        if (Selected != null) Uninstall_Click(sender, e);
+        UpdateCounts();
+        UpdateButtons();
     }
 
-    // ───────────── Uninstall flow ─────────────
-
-    private async void Uninstall_Click(object sender, RoutedEventArgs e)
+    private void CheckAllPrograms_Click(object sender, RoutedEventArgs e)
     {
-        var p = Selected;
-        if (p == null || _busy) return;
+        bool value = (sender as CheckBox)?.IsChecked == true;
+        foreach (var p in _view) p.IsChecked = value;
+        UpdateCounts();
+        UpdateButtons();
+    }
 
-        if (Ask(Loc.F("ConfirmUninstallText", p.Name), "ConfirmUninstallTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return;
+    private void ProgramsGrid_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        // Only a double click on a row (not on the header or the checkbox)
+        if (FindParent<DataGridRow>(e.OriginalSource as DependencyObject) == null) return;
+        if (FindParent<CheckBox>(e.OriginalSource as DependencyObject) != null) return;
+        if (Selected != null) _ = RunUninstallAsync(new List<InstalledProgram> { Selected });
+    }
+
+    // ───────────── Uninstall (single + batch) ─────────────
+
+    private void Uninstall_Click(object sender, RoutedEventArgs e)
+    {
+        var targets = Checked;
+        if (targets.Count == 0 && Selected != null) targets.Add(Selected);
+        if (targets.Count > 0) _ = RunUninstallAsync(targets);
+    }
+
+    private async Task RunUninstallAsync(List<InstalledProgram> targets)
+    {
+        if (_busy || targets.Count == 0) return;
+
+        // Samir Uninstaller can't remove itself while running
+        var self = targets.Where(p => CriticalGuard.Check(p) == CriticalLevel.Self).ToList();
+        if (self.Count > 0)
+        {
+            MessageBox.Show(this, Loc.T("WarnSelf"), Loc.T("WarnTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            targets = targets.Except(self).ToList();
+            if (targets.Count == 0) return;
+        }
+
+        bool batch = targets.Count > 1;
+
+        // Confirmation + smart warnings
+        if (!batch)
+        {
+            var p = targets[0];
+            if (Ask(Loc.F("ConfirmUninstallText", p.Name), "ConfirmUninstallTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+            var level = CriticalGuard.Check(p);
+            if (level != CriticalLevel.None && AskWarning(Loc.F(CriticalGuard.MessageKey(level), p.Name)) != MessageBoxResult.Yes)
+                return;
+        }
+        else
+        {
+            var names = string.Join("\n", targets.Take(20).Select(p => "• " + p.Name)) +
+                        (targets.Count > 20 ? $"\n… +{targets.Count - 20}" : "");
+            var attention = targets
+                .Select(p => (p, level: CriticalGuard.Check(p)))
+                .Where(t => t.level != CriticalLevel.None)
+                .Select(t => $"• {t.p.Name} — {Loc.T("WarnShort_" + t.level)}")
+                .ToList();
+            var msg = Loc.F("BatchConfirm", targets.Count, names) +
+                      (attention.Count > 0 ? Loc.F("BatchAttention", string.Join("\n", attention)) : "");
+            if (MessageBox.Show(this, msg, Loc.T("BatchTitle"), MessageBoxButton.YesNo,
+                    attention.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                    attention.Count > 0 ? MessageBoxResult.No : MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                return;
+        }
 
         try
         {
             if (RestorePointCheck.IsChecked == true)
             {
                 SetBusy(true, "CreatingRestorePoint");
-                var ok = await Task.Run(() => LeftoverRemover.CreateRestorePoint(p.Name));
+                var name = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
+                var ok = await Task.Run(() => LeftoverRemover.CreateRestorePoint(name));
                 if (!ok && Ask(Loc.T("RestorePointFailed"), "RestorePointTitle", MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 {
                     Status("Cancelled");
@@ -124,71 +210,147 @@ public partial class MainWindow : Window
                 }
             }
 
-            SetBusy(true, "UninstallerRunning", p.Name);
-            try
+            var others = _all.Where(o => !targets.Contains(o)).ToList();
+            var leftovers = new List<LeftoverItem>();
+            var skipped = new List<string>();
+
+            for (int i = 0; i < targets.Count; i++)
             {
-                await UninstallRunner.RunAsync(p, quiet: false);
-            }
-            catch (Exception ex)
-            {
-                if (Ask(Loc.F("UninstallerFailed", ex.Message), "UninstallerTitle", MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                var p = targets[i];
+                var prefix = batch ? Loc.F("BatchProgress", i + 1, targets.Count, p.Name) + " — " : "";
+                var progress = new Progress<string>(t => StatusRaw(prefix + t));
+
+                // 1) Fingerprint while the program is complete
+                SetBusyRaw(prefix + Loc.F("Fingerprint", p.Name));
+                var session = new UninstallSession(p, others);
+                await Task.Run(() => session.Fingerprint(progress));
+
+                // 2) The program's own uninstaller
+                SetBusyRaw(prefix + Loc.F("UninstallerRunning", p.Name));
+                try
                 {
-                    Status("Cancelled");
-                    return;
+                    await UninstallRunner.RunAsync(p, quiet: false, session.InstallDir);
                 }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Uninstaller of {p.Name} failed: {ex.Message}");
+                    if (!batch &&
+                        Ask(Loc.F("UninstallerFailed", ex.Message), "UninstallerTitle", MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    {
+                        Status("Cancelled");
+                        return;
+                    }
+                }
+
+                // Cancelled uninstaller: its whole folder would look like a leftover — never assume
+                if (UninstallRunner.StillInstalled(p))
+                {
+                    if (batch) { skipped.Add(p.Name); continue; }
+                    if (Ask(Loc.T("StillInstalled"), "WarningTitle", MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                    {
+                        Status("Cancelled");
+                        return;
+                    }
+                }
+
+                // 3) Leftovers = fingerprint items still present + new findings
+                SetBusyRaw(prefix + Loc.T("ScanningLeftovers"));
+                leftovers.AddRange(await Task.Run(() => session.FindLeftovers(progress)));
             }
 
-            if (UninstallRunner.StillInstalled(p) &&
-                Ask(Loc.T("StillInstalled"), "WarningTitle", MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            {
-                Status("Cancelled");
-                return;
-            }
-
-            await ScanAndShowLeftoversAsync(p);
+            var title = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
+            ShowLeftovers(title, leftovers, batch, skipped);
         }
         finally
         {
             _busy = false;
-            UpdateButtons();
             Cursor = null;
+            UpdateButtons();
             await ReloadKeepStatusAsync();
         }
     }
 
-    private async void ScanOnly_Click(object sender, RoutedEventArgs e)
+    private void ScanOnly_Click(object sender, RoutedEventArgs e)
     {
-        var p = Selected;
-        if (p == null || _busy) return;
+        if (Selected != null) _ = ScanOnlyAsync(Selected);
+    }
 
+    private async Task ScanOnlyAsync(InstalledProgram p)
+    {
+        if (_busy) return;
         MessageBox.Show(this, Loc.T("ScanOnlyInfo"), Loc.T("ScanOnlyTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-
-        try { await ScanAndShowLeftoversAsync(p); }
+        try
+        {
+            SetBusy(true, "ScanningLeftovers");
+            var progress = new Progress<string>(StatusRaw);
+            var others = _all.Where(o => !ReferenceEquals(o, p)).ToList();
+            var items = await Task.Run(() => new LeftoverScanner(p, others).Scan(progress));
+            ShowLeftovers(p.Name, items, false, new List<string>());
+        }
         finally
         {
             _busy = false;
-            UpdateButtons();
             Cursor = null;
+            UpdateButtons();
             await ReloadKeepStatusAsync();
         }
     }
 
-    private async Task ScanAndShowLeftoversAsync(InstalledProgram p)
+    // ───────────── Forced uninstall ─────────────
+
+    private async void Forced_Click(object sender, RoutedEventArgs e)
     {
-        var progress = new Progress<string>(StatusRaw);
-        SetBusy(true, "ScanningLeftovers");
+        if (_busy) return;
+        var dlg = new ForcedWindow(_all) { Owner = this };
+        if (dlg.ShowDialog() != true) return;
 
-        var leftovers = await Task.Run(() => new LeftoverScanner(p).Scan(progress));
-        SetBusy(false, "LeftoversFound", leftovers.Count);
+        if (dlg.MatchedProgram != null)
+        {
+            await RunUninstallAsync(new List<InstalledProgram> { dlg.MatchedProgram });
+            return;
+        }
+        if (dlg.Result == null) return;
 
-        if (leftovers.Count == 0)
+        var p = dlg.Result;
+        try
+        {
+            SetBusy(true, "ScanningLeftovers");
+            LeftoversWindow.CloseProcessesIn(this, new[] { p.InstallLocation });
+
+            var progress = new Progress<string>(StatusRaw);
+            var items = await Task.Run(() => new LeftoverScanner(p, _all).Scan(progress));
+            ShowLeftovers(p.Name, items, false, new List<string>());
+        }
+        finally
+        {
+            _busy = false;
+            Cursor = null;
+            UpdateButtons();
+            await ReloadKeepStatusAsync();
+        }
+    }
+
+    // ───────────── Leftovers dialog ─────────────
+
+    private void ShowLeftovers(string title, List<LeftoverItem> items, bool batch, List<string> skipped)
+    {
+        _busy = false;
+        Cursor = null;
+        Status("LeftoversFound", items.Count);
+
+        var skippedText = skipped.Count > 0 ? "\n\n" + Loc.F("BatchSkipped", string.Join(", ", skipped)) : "";
+
+        if (items.Count == 0)
         {
             SoundService.Play(SoundKind.Done);
-            MessageBox.Show(this, Loc.T("NoLeftovers"), Loc.T("ResultTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("NoLeftovers") + skippedText, Loc.T("ResultTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var win = new LeftoversWindow(p, leftovers) { Owner = this };
+        if (skippedText != "")
+            MessageBox.Show(this, skippedText.Trim(), Loc.T("BatchTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
+
+        var win = new LeftoversWindow(title, items, batch) { Owner = this };
         win.ShowDialog();
 
         if (win.ResultSummary != null) StatusRaw(win.ResultSummary);
@@ -204,10 +366,112 @@ public partial class MainWindow : Window
         RenderStatus();
     }
 
+    // ───────────── Right-click menu ─────────────
+
+    /// <summary>Right click selects the row under the mouse first.</summary>
+    private void Grid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var row = FindParent<DataGridRow>(e.OriginalSource as DependencyObject);
+        if (row == null || sender is not DataGrid grid) return;
+        grid.SelectedItem = row.Item;
+        row.Focus();
+    }
+
+    private void ProgramsMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        bool ok = Selected != null && !_busy;
+        foreach (var item in ProgramsMenu.Items.OfType<MenuItem>()) item.IsEnabled = ok;
+    }
+
+    private void CmUninstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected != null) _ = RunUninstallAsync(new List<InstalledProgram> { Selected });
+    }
+
+    private void CmScan_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected != null) _ = ScanOnlyAsync(Selected);
+    }
+
+    private void CmCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected == null) return;
+        Selected.IsChecked = !Selected.IsChecked;
+        UpdateCounts();
+        UpdateButtons();
+    }
+
+    private void CmOpenFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected == null) return;
+        var dir = new LeftoverScanner(Selected).InstallDir;
+        if (dir == "" || !System.IO.Directory.Exists(dir))
+        {
+            MessageBox.Show(this, Loc.T("CmNoFolder"), Selected.Name, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+    }
+
+    private void CmRegistry_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected == null) return;
+        OpenInRegedit(LeftoverScanner.UninstallKeyPath(Selected));
+    }
+
+    public static void OpenInRegedit(string key)
+    {
+        var full = key.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase) ? @"HKEY_LOCAL_MACHINE\" + key[5..]
+                 : key.StartsWith(@"HKCU\", StringComparison.OrdinalIgnoreCase) ? @"HKEY_CURRENT_USER\" + key[5..]
+                 : key;
+        try
+        {
+            using var applet = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Applets\Regedit");
+            applet.SetValue("LastKey", @"Computer\" + full);
+            Process.Start(new ProcessStartInfo("regedit.exe", "-m") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Regedit: " + ex.Message);
+        }
+    }
+
+    private void CmGoogle_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected != null) SearchGoogle(Selected.Name);
+    }
+
+    public static void SearchGoogle(string text)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("https://www.google.com/search?q=" + Uri.EscapeDataString(text))
+            { UseShellExecute = true });
+        }
+        catch { }
+    }
+
+    private void CmCopyName_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected == null) return;
+        try { Clipboard.SetText(Selected.Name); } catch { }
+    }
+
     // ───────────── Helpers ─────────────
+
+    private static T? FindParent<T>(DependencyObject? d) where T : DependencyObject
+    {
+        while (d != null && d is not T)
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        return d as T;
+    }
 
     private MessageBoxResult Ask(string text, string titleKey, MessageBoxImage icon) =>
         MessageBox.Show(this, text, Loc.T(titleKey), MessageBoxButton.YesNo, icon);
+
+    /// <summary>Warning question — "No" is the default button.</summary>
+    private MessageBoxResult AskWarning(string text) =>
+        MessageBox.Show(this, text, Loc.T("WarnTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
 
     private void Status(string key, params object?[] args)
     {
@@ -234,11 +498,21 @@ public partial class MainWindow : Window
         UpdateButtons();
     }
 
+    private void SetBusyRaw(string text)
+    {
+        _busy = true;
+        StatusRaw(text);
+        Cursor = Cursors.Wait;
+        UpdateButtons();
+    }
+
     private void UpdateButtons()
     {
-        bool hasSel = Selected != null;
-        UninstallButton.IsEnabled = hasSel && !_busy;
-        ScanOnlyButton.IsEnabled = hasSel && !_busy;
+        int chk = _all.Count(p => p.IsChecked);
+        UninstallButton.Content = chk > 0 ? Loc.F("UninstallN", chk) : Loc.T("Uninstall");
+        UninstallButton.IsEnabled = (chk > 0 || Selected != null) && !_busy;
+        ScanOnlyButton.IsEnabled = Selected != null && !_busy;
         RefreshButton.IsEnabled = !_busy;
+        ForcedButton.IsEnabled = !_busy;
     }
 }

@@ -1,0 +1,146 @@
+using System.Diagnostics;
+using System.Windows;
+using Microsoft.Win32;
+using SamirUninstaller.Services;
+
+namespace SamirUninstaller.Views;
+
+/// <summary>
+/// Traced install page:
+///   1) snapshot before → 2) the installer runs → user clicks "Finish tracking" → 3) snapshot after → diff saved.
+/// </summary>
+public partial class MainWindow
+{
+    private TraceService.Snapshot? _traceBefore;
+    private string? _traceInstaller;
+    private bool _tracing;
+    private int _traceSession;   // invalidates a cancelled session's late callbacks
+
+    private void LoadTraces()
+    {
+        if (TracesGrid == null) return;
+        List<TraceRecord> list;
+        try { list = TraceService.LoadAll(); } catch { list = new(); }
+        TracesGrid.ItemsSource = list;
+        TraceCountText.Text = Loc.F("TrCount", list.Count);
+        TraceEmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void TraceInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_tracing)
+        {
+            MessageBox.Show(this, Loc.T("TrBusy"), Loc.T("NavTrace"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new OpenFileDialog { Filter = Loc.T("TrFilter"), CheckFileExists = true };
+        if (dlg.ShowDialog(this) != true) return;
+
+        int session = ++_traceSession;
+        _tracing = true;
+        _traceInstaller = dlg.FileName;
+        SetTraceUi(running: true, finishVisible: false);
+        TraceStatusText.Text = Loc.T("TrStep1");
+
+        try
+        {
+            var progress = new Progress<string>(t => { if (session == _traceSession) TraceStatusText.Text = Loc.T("TrStep1") + "\n" + t; });
+            var before = await Task.Run(() => TraceService.Take(progress));
+            if (session != _traceSession) return;   // cancelled meanwhile
+            _traceBefore = before;
+
+            var proc = TraceService.StartInstaller(_traceInstaller);
+            TraceStatusText.Text = Loc.T("TrStep2");
+            SetTraceUi(running: true, finishVisible: true);
+
+            // When the installer closes, remind the user (some installers start a second process and exit)
+            _ = Task.Run(() =>
+            {
+                try { proc.WaitForExit(); } catch { }
+                Dispatcher.Invoke(() =>
+                {
+                    if (session == _traceSession && _tracing && _traceBefore != null)
+                        TraceStatusText.Text = Loc.T("TrInstallerClosed");
+                });
+            });
+        }
+        catch (Exception ex)
+        {
+            if (session != _traceSession) return;
+            ResetTrace();
+            TraceStatusText.Text = Loc.F("ErrorPrefix", ex.Message);
+        }
+    }
+
+    private async void TraceFinish_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_tracing || _traceBefore == null || _traceInstaller == null) return;
+        int session = _traceSession;
+
+        SetTraceUi(running: true, finishVisible: false);
+        TraceStatusText.Text = Loc.T("TrStep3");
+        try
+        {
+            var before = _traceBefore;
+            var installer = _traceInstaller;
+            var progress = new Progress<string>(t => { if (session == _traceSession) TraceStatusText.Text = Loc.T("TrStep3") + "\n" + t; });
+            var rec = await Task.Run(() =>
+            {
+                var after = TraceService.Take(progress);
+                var r = TraceService.Diff(before, after, installer);
+                TraceService.Save(r);
+                return r;
+            });
+            if (session != _traceSession) return;
+
+            ResetTrace();
+            SoundService.Play(SoundKind.Done);
+            TraceStatusText.Text = Loc.F("TrDone", rec.Name, rec.FileCount, rec.RegistryCount);
+            LoadTraces();
+            await ReloadKeepStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            ResetTrace();
+            TraceStatusText.Text = Loc.F("ErrorPrefix", ex.Message);
+        }
+    }
+
+    private void TraceCancel_Click(object sender, RoutedEventArgs e)
+    {
+        _traceSession++;
+        ResetTrace();
+        TraceStatusText.Text = Loc.T("TrCancelled");
+    }
+
+    private void ResetTrace()
+    {
+        _tracing = false;
+        _traceBefore = null;
+        _traceInstaller = null;
+        SetTraceUi(running: false, finishVisible: false);
+    }
+
+    private void SetTraceUi(bool running, bool finishVisible)
+    {
+        TraceInstallButton.IsEnabled = !running;
+        TraceFinishButton.Visibility = finishVisible ? Visibility.Visible : Visibility.Collapsed;
+        TraceCancelButton.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        TraceProgress.Visibility = running && !finishVisible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void TraceDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (TracesGrid.SelectedItem is not TraceRecord rec) return;
+        if (MessageBox.Show(this, Loc.F("TrDeleteConfirm", rec.Name), Loc.T("ConfirmTitle"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+        try { TraceService.Delete(rec); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Loc.T("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        LoadTraces();
+    }
+}

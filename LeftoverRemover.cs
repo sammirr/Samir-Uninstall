@@ -43,9 +43,11 @@ public static class LeftoverRemover
                  {
                      LeftoverKind.Service => 0,
                      LeftoverKind.ScheduledTask => 1,
-                     LeftoverKind.StartupEntry => 2,
-                     LeftoverKind.RegistryKey => 3,
-                     _ => 4
+                     LeftoverKind.FirewallRule => 2,
+                     LeftoverKind.StartupEntry => 3,
+                     LeftoverKind.RegistryValue => 3,
+                     LeftoverKind.RegistryKey => 4,
+                     _ => 5
                  }))
         {
             progress?.Report(Loc.F("Deleting", item.Path));
@@ -65,9 +67,16 @@ public static class LeftoverRemover
                         break;
 
                     case LeftoverKind.StartupEntry:
+                    case LeftoverKind.RegistryValue:
+                        if (!SafetyGuard.IsRegistryValueSafeToDelete(item.Path, item.ValueName ?? ""))
+                            throw new Exception(Loc.T("E_ProtectedKey"));
                         BackupRegistry(item.Path, result.BackupFolder, ++regIndex);
                         using (var k = RegHelper.Open(item.Path, true))
-                            k?.DeleteValue(item.ValueName!, false);
+                            k?.DeleteValue(item.ValueName ?? "", false);
+                        break;
+
+                    case LeftoverKind.FirewallRule:
+                        RemoveFirewallRule(item.Path, result.BackupFolder);
                         break;
 
                     case LeftoverKind.RegistryKey:
@@ -120,6 +129,33 @@ public static class LeftoverRemover
         using var b = Microsoft.Win32.RegistryKey.OpenBaseKey(hive, Microsoft.Win32.RegistryView.Registry64);
         using var parent = b.OpenSubKey(parentPath, true);
         parent?.DeleteSubKeyTree(name, false);
+    }
+
+    // ───────────── Firewall ─────────────
+
+    private static void RemoveFirewallRule(string ruleId, string backupFolder)
+    {
+        // Back up the rule definition
+        try
+        {
+            using var k = RegHelper.Open(LeftoverScanner.FirewallKey, false);
+            var data = k?.GetValue(ruleId)?.ToString();
+            if (data != null)
+                File.AppendAllText(Path.Combine(backupFolder, "firewall-rules.txt"), $"{ruleId}\t{data}{Environment.NewLine}");
+        }
+        catch { }
+
+        // Remove through the firewall service so it takes effect immediately
+        var id = ruleId.Replace("'", "''");
+        int code = RunHidden("powershell.exe",
+            $"-NoProfile -ExecutionPolicy Bypass -Command \"Remove-NetFirewallRule -Name '{id}' -ErrorAction Stop\"");
+        if (code == 0) return;
+
+        // Fallback: remove the stored rule directly
+        using var w = RegHelper.Open(LeftoverScanner.FirewallKey, true);
+        if (w == null || !w.GetValueNames().Contains(ruleId, StringComparer.OrdinalIgnoreCase))
+            throw new Exception(Loc.T("E_Firewall"));
+        w.DeleteValue(ruleId, false);
     }
 
     // ───────────── Files ─────────────

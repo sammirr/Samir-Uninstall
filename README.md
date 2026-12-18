@@ -13,8 +13,18 @@ A Windows uninstaller in the spirit of Revo Uninstaller: it runs a program's own
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 1.4
+- **Batch uninstall** — check several programs and remove them in one go; all leftovers are shown together
+- **Deep scan** — before the uninstaller runs, the program is fingerprinted (install folder, MSI component data, COM classes / shell extensions, file types and protocols, App Paths, firewall rules, services, tasks, shortcuts). Whatever is still there afterwards is offered as a leftover
+- **Traced install** — install a program through Samir Uninstaller; every file and registry key the installer adds is recorded and removed exactly later
+- **Forced uninstall** — remove a program that isn't in the list (choose its folder or exe)
+- **Smart warnings** — runtimes (VC++, .NET, Java, DirectX), drivers and Windows components ask before removal
+- **Store apps** — remove Microsoft Store and preinstalled apps (Candy Crush, Xbox…), optionally for all users
+- **Right-click menu** — uninstall, scan, open folder, show in Registry Editor, search on Google, copy name
+- Items that belong to another installed program are never pre-selected
+
 ## App
-- Sidebar menu: Programs, Backups (restore registry backups), Settings (language, sound effects, updates)
+- Sidebar menu: Programs, Store apps, Traced install, Backups (restore registry backups), Settings (language, sound effects, updates)
 - Opening animation and sound effects (can be turned off)
 
 ## Safety

@@ -55,11 +55,14 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+                <DataGridTextColumn x:Name="ProgramColumn" Binding="{Binding ProgramName}" Width="150" IsReadOnly="True"
+                                    Visibility="Collapsed"
+                                    Header="{Binding [ColForProgram], Source={x:Static s:Loc.Instance}}"/>
                 <DataGridTextColumn Binding="{Binding KindText}" Width="115" IsReadOnly="True"
                                     Header="{Binding [ColKind], Source={x:Static s:Loc.Instance}}"/>
                 <DataGridTextColumn Binding="{Binding Path}" Width="3*" IsReadOnly="True"
                                     Header="{Binding [ColPath], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding ValueName}" Width="110" IsReadOnly="True"
+                <DataGridTextColumn Binding="{Binding ValueText}" Width="110" IsReadOnly="True"
                                     Header="{Binding [ColValue], Source={x:Static s:Loc.Instance}}"/>
                 <DataGridTextColumn Binding="{Binding Reason}" Width="2*" IsReadOnly="True"
                                     Header="{Binding [ColReason], Source={x:Static s:Loc.Instance}}"/>
