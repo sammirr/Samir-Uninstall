@@ -1,0 +1,59 @@
+<Window x:Class="UpRoot.Views.ConfirmUninstallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:s="clr-namespace:UpRoot.Services"
+        Title="{Binding [ConfirmUninstallTitle], Source={x:Static s:Loc.Instance}}"
+        Icon="pack://application:,,,/app.ico"
+        Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource DarkWindow}">
+    <StackPanel Margin="22,20,22,18">
+        <DockPanel>
+            <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Margin="0,0,14,0" VerticalAlignment="Top"
+                    Background="{StaticResource BrandSoftBrush}">
+                <TextBlock x:Name="HeadIcon" FontFamily="Segoe MDL2 Assets" Text="&#xE74D;" FontSize="18"
+                           Foreground="{StaticResource BrandBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel>
+                <TextBlock x:Name="HeadText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock x:Name="SubText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Batch: the programs -->
+        <Border x:Name="ListBorder" Visibility="Collapsed" Margin="0,14,0,0" Padding="10,6" CornerRadius="6"
+                Background="{StaticResource PanelBrush}">
+            <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="ListText" TextWrapping="Wrap" LineHeight="20"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- What happens -->
+        <TextBlock x:Name="StepsText" TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="21"/>
+
+        <!-- Risk warning, inside the dialog -->
+        <Border x:Name="WarnBorder" Visibility="Collapsed" Margin="0,14,0,0" Padding="12,10" CornerRadius="6"
+                BorderThickness="1" BorderBrush="{StaticResource WarnBrush}" Background="#2A2410">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE7BA;" FontSize="16"
+                           Foreground="{StaticResource WarnBrush}" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                <TextBlock x:Name="WarnText" TextWrapping="Wrap" LineHeight="20"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Restore point: never ticked in advance -->
+        <Border Margin="0,14,0,0" Padding="12,9" CornerRadius="6" Background="{StaticResource PanelBrush}">
+            <StackPanel>
+                <CheckBox x:Name="RestoreCheck" IsChecked="False"
+                          Content="{Binding [RestorePoint], Source={x:Static s:Loc.Instance}}"/>
+                <TextBlock x:Name="RestoreHint" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" FontSize="12"
+                           Margin="22,3,0,0" Text="{Binding [CdRestoreHint], Source={x:Static s:Loc.Instance}}"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button x:Name="CancelButton" Click="Cancel_Click" IsCancel="True" MinWidth="96"
+                    Content="{Binding [TrCancel], Source={x:Static s:Loc.Instance}}"/>
+            <Button x:Name="OkButton" Click="Ok_Click" Margin="0" MinWidth="96"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

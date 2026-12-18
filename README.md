@@ -13,6 +13,19 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.3 — Clearer confirm and live leftovers
+- **One confirmation window** before every uninstall (single, batch, cut the root):
+  - says in three short steps what will happen
+  - "Create a restore point" is **never ticked in advance** and not remembered, so a hurried click can't start one
+  - risky programs (runtimes, drivers, Windows parts) show their warning inside the window; **Cancel is the default button** and Uninstall unlocks after 3 seconds, so Enter or a double click can't remove them by mistake
+  - the restore-point checkbox at the bottom of the Programs page is gone
+- **Live, compact leftovers window**:
+  - opens as soon as the leftover scan starts; five chips — Folders and files, Shortcuts, Registry, Firewall, Startup and tasks — light up as UpRoot looks there, with how much it found
+  - leftovers appear grouped by place: icon, short path (full path, reason and confidence on hover), why it was found, size of files and folders
+  - uncertain items are yellow and not ticked
+  - deleting marks every row in place: ✓ removed, ⟳ after restart, ✗ not removed (reason on hover), then a one-line result and an "Open backup" button
+  - batch uninstalls fill the same window program by program
+
 ## New in 2.2 — Hidden installs and "Cut the root"
 - **Hidden installs** page (Remove group): finds programs that came along with another program — usually pre-ticked "offers" inside installers (Opera, McAfee, Avast…). Evidence levels:
   - **Certain** — UpRoot recorded the installation itself and the same installer added them

@@ -208,35 +208,13 @@ public partial class MainWindow : Window
 
         bool batch = targets.Count > 1;
 
-        // Confirmation + smart warnings
-        if (!batch)
-        {
-            var p = targets[0];
-            var confirm = rootCut ? Loc.F("RootCutConfirm", p.Name) : Loc.F("ConfirmUninstallText", p.Name);
-            if (Ask(confirm, rootCut ? "RootCutTitle" : "ConfirmUninstallTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
-                return;
-            var level = CriticalGuard.Check(p);
-            if (level != CriticalLevel.None && AskWarning(Loc.F(CriticalGuard.MessageKey(level), p.Name)) != MessageBoxResult.Yes)
-                return;
-        }
-        else
-        {
-            var names = string.Join("\n", targets.Take(20).Select(p => "• " + p.Name)) +
-                        (targets.Count > 20 ? $"\n… +{targets.Count - 20}" : "");
-            var attention = targets
-                .Select(p => (p, level: CriticalGuard.Check(p)))
-                .Where(t => t.level != CriticalLevel.None)
-                .Select(t => $"• {t.p.Name} — {Loc.T("WarnShort_" + t.level)}")
-                .ToList();
-            var msg = Loc.F("BatchConfirm", targets.Count, names) +
-                      (attention.Count > 0 ? Loc.F("BatchAttention", string.Join("\n", attention)) : "");
-            if (MessageBox.Show(this, msg, Loc.T("BatchTitle"), MessageBoxButton.YesNo,
-                    attention.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                    attention.Count > 0 ? MessageBoxResult.No : MessageBoxResult.Yes) != MessageBoxResult.Yes)
-                return;
-        }
+        // One confirmation: warnings inside, restore point never ticked in advance
+        var confirm = new ConfirmUninstallWindow(targets, rootCut) { Owner = this };
+        if (confirm.ShowDialog() != true) return;
+        bool restorePoint = confirm.CreateRestorePoint;
 
         List<InstalledProgram>? followUp = null;
+        LeftoversWindow? live = null;
         // Programs that came back after a root cut: lift their guard while their uninstallers run
         var suspendedGuard = await Task.Run(() => RootGuard.SuspendFor(targets));
         try
@@ -247,7 +225,7 @@ public partial class MainWindow : Window
                 await Task.Delay(4000);   // the monitor re-reads the list every 3 seconds
             }
 
-            if (RestorePointCheck.IsChecked == true)
+            if (restorePoint)
             {
                 SetBusy(true, "CreatingRestorePoint");
                 var name = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
@@ -260,14 +238,15 @@ public partial class MainWindow : Window
             }
 
             var others = _all.Where(o => !targets.Contains(o)).ToList();
-            var leftovers = new List<LeftoverItem>();
             var skipped = new List<string>();
+            var title = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
 
             for (int i = 0; i < targets.Count; i++)
             {
                 var p = targets[i];
                 var prefix = batch ? Loc.F("BatchProgress", i + 1, targets.Count, p.Name) + " — " : "";
                 var progress = new Progress<string>(t => StatusRaw(prefix + t));
+                live?.Waiting(Loc.F("BatchProgress", i + 1, targets.Count, p.Name) + " — " + Loc.F("UninstallerRunning", p.Name));
 
                 // 1) Fingerprint while the program is complete
                 SetBusyRaw(prefix + Loc.F("Fingerprint", p.Name));
@@ -310,35 +289,72 @@ public partial class MainWindow : Window
                     }
                 }
 
-                // 3) Leftovers = fingerprint items still present + new findings
+                // 3) Leftovers = fingerprint items still present + new findings — shown live
                 SetBusyRaw(prefix + Loc.T("ScanningLeftovers"));
-                leftovers.AddRange(await Task.Run(() => session.FindLeftovers(progress)));
+                if (live == null)
+                {
+                    // Behaves like a dialog: the main window waits until it is closed
+                    live = new LeftoversWindow(title, batch) { Owner = this };
+                    SetMainEnabled(false);
+                    live.Show();
+                }
+                live.BeginProgram(p.Name, i + 1, targets.Count);
+                var window = live;
+                var scanProgress = new Progress<string>(t => { StatusRaw(prefix + t); window.Phase(t); });
+                var found = await Task.Run(() => session.FindLeftovers(scanProgress));
+                await live.AddItemsAsync(found);
 
                 // 4) Root cut: updaters / services / tasks found by signature or name, and keep it off the PC
                 if (guardEntry != null && !UninstallRunner.StillInstalled(p))
                 {
                     SetBusyRaw(Loc.F("RootScanning", p.Name));
+                    live.RootPhase(Loc.F("RootScanning", p.Name));
                     var entry = guardEntry;
                     List<InstalledProgram> related = new();
                     var sources = await Task.Run(() => RootGuard.FindReinstallSources(entry, others, out related));
-                    var have = leftovers.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
+                    var have = found.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
+                    var extra = new List<LeftoverItem>();
                     foreach (var src in sources)
                     {
                         src.ProgramName = p.Name;
                         if (have.TryGetValue(src.Key, out var existing))
                         {
-                            if (existing.Confidence < src.Confidence) existing.Confidence = src.Confidence;
+                            // Already listed: only raise its confidence (and tick it) — never lower
+                            if (existing.Confidence < src.Confidence && existing.IsPending)
+                            {
+                                existing.Confidence = src.Confidence;
+                                if (src.IsSelected) existing.IsSelected = true;
+                            }
                         }
-                        else leftovers.Add(src);
+                        else extra.Add(src);
                     }
+                    await live.AddItemsAsync(extra);
                     RootGuard.Add(entry);
                     await Task.Run(MonitorManager.Apply);   // the monitor guards the list from now on
                     if (related.Count > 0) followUp = related;
                 }
+
+                live.ProgramScanned();
             }
 
-            var title = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
-            ShowLeftovers(title, leftovers, batch, skipped);
+            // All done: let the user choose and delete in the same window, then continue
+            if (live != null)
+            {
+                live.ScanDone(skipped);
+                live.Activate();
+                Cursor = null;
+                Status("LeftoversFound", live.FoundCount);
+                await live.ClosedTask;
+                SetMainEnabled(true);
+                if (live.ResultSummary != null) StatusRaw(live.ResultSummary);
+                else Status("LeftoversNotRemoved");
+            }
+            else if (skipped.Count > 0)
+            {
+                // Every program of the batch is still installed: nothing was scanned
+                MessageBox.Show(this, Loc.F("BatchSkipped", string.Join(", ", skipped)), Loc.T("BatchTitle"),
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
 
             if (followUp != null)
             {
@@ -349,6 +365,14 @@ public partial class MainWindow : Window
         }
         finally
         {
+            // Something went wrong while the live window was open: let it finish so it can be closed
+            if (live != null && live.IsScanning)
+            {
+                live.ScanDone(new List<string>());
+                live.Activate();
+                await live.ClosedTask;
+            }
+            SetMainEnabled(true);
             try { RootGuard.Restore(suspendedGuard); } catch (Exception ex) { Logger.Error("Guard restore: " + ex.Message); }
             _busy = false;
             Cursor = null;
@@ -438,29 +462,22 @@ public partial class MainWindow : Window
 
     // ───────────── Leftovers dialog ─────────────
 
+    /// <summary>Blocks the main window while the (non-modal) live leftovers window is open.</summary>
+    private void SetMainEnabled(bool enabled)
+    {
+        if (Content is UIElement root) root.IsEnabled = enabled;
+    }
+
     private void ShowLeftovers(string title, List<LeftoverItem> items, bool batch, List<string> skipped)
     {
         _busy = false;
         Cursor = null;
         Status("LeftoversFound", items.Count);
 
-        var skippedText = skipped.Count > 0 ? "\n\n" + Loc.F("BatchSkipped", string.Join(", ", skipped)) : "";
-
-        if (items.Count == 0)
-        {
-            SoundService.Play(SoundKind.Done);
-            MessageBox.Show(this, Loc.T("NoLeftovers") + skippedText, Loc.T("ResultTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        if (skippedText != "")
-            MessageBox.Show(this, skippedText.Trim(), Loc.T("BatchTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
-
-        var win = new LeftoversWindow(title, items, batch) { Owner = this };
-        win.ShowDialog();
+        var win = LeftoversWindow.ShowResult(this, title, items, batch, skipped);
 
         if (win.ResultSummary != null) StatusRaw(win.ResultSummary);
-        else Status("LeftoversNotRemoved");
+        else if (items.Count > 0) Status("LeftoversNotRemoved");
     }
 
     /// <summary>Reloads the list but keeps the current status message.</summary>

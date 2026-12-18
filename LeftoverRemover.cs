@@ -25,7 +25,9 @@ public static class LeftoverRemover
 {
     public static string BackupRoot => Path.Combine(Logger.DataRoot, "Backups");
 
-    public static RemoveResult Remove(string programName, IEnumerable<LeftoverItem> items, IProgress<string>? progress = null)
+    /// <param name="itemDone">Reported after each item: removed / after restart / failed (with the reason).</param>
+    public static RemoveResult Remove(string programName, IEnumerable<LeftoverItem> items, IProgress<string>? progress = null,
+                                      IProgress<(LeftoverItem item, LeftoverState state, string error)>? itemDone = null)
     {
         var result = new RemoveResult();
         var safeName = string.Concat(programName.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
@@ -91,19 +93,27 @@ public static class LeftoverRemover
                     case LeftoverKind.Shortcut:
                         if (!SafetyGuard.IsPathSafeToDelete(item.Path))
                             throw new Exception(Loc.T("E_ProtectedPath"));
-                        if (DeletePath(item.Path)) { result.Removed++; continue; }
+                        if (DeletePath(item.Path))
+                        {
+                            result.Removed++;
+                            itemDone?.Report((item, LeftoverState.Removed, ""));
+                            continue;
+                        }
                         result.ScheduledForReboot++;
+                        itemDone?.Report((item, LeftoverState.AfterRestart, ""));
                         continue;
                 }
 
                 result.Removed++;
                 Logger.Info($"Removed: {item.Kind} {item.Path} {item.ValueName}");
+                itemDone?.Report((item, LeftoverState.Removed, ""));
             }
             catch (Exception ex)
             {
                 result.Failed++;
                 result.Errors.Add($"{item.Path}: {ex.Message}");
                 Logger.Error($"Not removed: {item.Path} — {ex.Message}");
+                itemDone?.Report((item, LeftoverState.Failed, ex.Message));
             }
         }
 

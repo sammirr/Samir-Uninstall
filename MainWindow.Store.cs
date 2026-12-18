@@ -141,7 +141,7 @@ public partial class MainWindow
             Loc.T("ResultTitle"), MessageBoxButton.OK, failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
 
         if (leftovers.Count > 0)
-            new LeftoversWindow(Loc.T("NavStore"), leftovers, true) { Owner = this }.ShowDialog();
+            LeftoversWindow.ShowResult(this, Loc.T("NavStore"), leftovers, true, new List<string>());
 
         await LoadStoreAsync();
     }

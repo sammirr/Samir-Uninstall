@@ -4,76 +4,179 @@
         xmlns:s="clr-namespace:UpRoot.Services"
         xmlns:m="clr-namespace:UpRoot.Models"
         Title="{Binding [LeftoversWindowTitle], Source={x:Static s:Loc.Instance}}"
-        Height="620" Width="1080" MinWidth="700" MinHeight="400"
+        Height="640" Width="860" MinWidth="620" MinHeight="420"
         WindowStartupLocation="CenterOwner" Icon="pack://application:,,,/app.ico" Style="{StaticResource DarkWindow}">
-    <Grid Margin="16">
+    <Window.Resources>
+        <!-- One step chip: Files / Shortcuts / Registry / Firewall / Startup -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+        </Style>
+
+        <DataTemplate x:Key="RowTemplate" DataType="{x:Type m:LeftoverItem}">
+            <Grid x:Name="row" Margin="0,1" Background="Transparent" Opacity="0">
+                <Grid.RenderTransform>
+                    <TranslateTransform Y="6"/>
+                </Grid.RenderTransform>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="24"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.ToolTip>
+                    <StackPanel MaxWidth="560">
+                        <TextBlock Text="{Binding FullText}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock TextWrapping="Wrap" Margin="0,4,0,0">
+                            <Run Text="{Binding [ColConfidence], Source={x:Static s:Loc.Instance}, Mode=OneWay}"/><Run Text=": "/><Run Text="{Binding ConfidenceText, Mode=OneWay}"/>
+                        </TextBlock>
+                        <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{StaticResource DangerBrush}"/>
+                    </StackPanel>
+                </Grid.ToolTip>
+
+                <CheckBox Grid.Column="0" VerticalAlignment="Center" IsEnabled="{Binding IsPending}"
+                          IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"/>
+                <!-- Confidence dot -->
+                <Ellipse x:Name="dot" Grid.Column="1" Width="7" Height="7" VerticalAlignment="Center" Fill="{StaticResource SuccessBrush}"/>
+                <TextBlock x:Name="icon" Grid.Column="2" FontFamily="Segoe MDL2 Assets" FontSize="14" Text="{Binding KindGlyph}"
+                           Foreground="{StaticResource BrandBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                <StackPanel Grid.Column="3" Margin="4,3,10,3" VerticalAlignment="Center">
+                    <TextBlock x:Name="path" Text="{Binding ShortText}" TextTrimming="CharacterEllipsis" FontFamily="Consolas" FontSize="12.5"/>
+                    <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                               Text="{Binding DetailText}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SizeText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,10,0"/>
+                    <TextBlock x:Name="state" Text="{Binding StateText}" FontSize="12"
+                               Foreground="{StaticResource SuccessBrush}" Margin="0,0,6,0"/>
+                </StackPanel>
+            </Grid>
+            <DataTemplate.Triggers>
+                <!-- Soft appear -->
+                <EventTrigger RoutedEvent="FrameworkElement.Loaded" SourceName="row">
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="row" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.22"/>
+                            <DoubleAnimation Storyboard.TargetName="row" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.22"/>
+                        </Storyboard>
+                    </BeginStoryboard>
+                </EventTrigger>
+                <DataTrigger Binding="{Binding Confidence}" Value="{x:Static m:Confidence.Medium}">
+                    <Setter TargetName="dot" Property="Fill" Value="{StaticResource BrandBrush}"/>
+                </DataTrigger>
+                <!-- Low confidence: may belong to something else — yellow and not ticked -->
+                <DataTrigger Binding="{Binding Confidence}" Value="{x:Static m:Confidence.Low}">
+                    <Setter TargetName="dot" Property="Fill" Value="{StaticResource WarnBrush}"/>
+                    <Setter TargetName="icon" Property="Foreground" Value="{StaticResource WarnBrush}"/>
+                    <Setter TargetName="path" Property="Foreground" Value="{StaticResource WarnBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static m:LeftoverState.Removed}">
+                    <Setter TargetName="path" Property="TextDecorations" Value="Strikethrough"/>
+                    <Setter TargetName="path" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static m:LeftoverState.AfterRestart}">
+                    <Setter TargetName="path" Property="TextDecorations" Value="Strikethrough"/>
+                    <Setter TargetName="path" Property="Foreground" Value="{StaticResource MutedBrush}"/>
+                    <Setter TargetName="state" Property="Foreground" Value="{StaticResource WarnBrush}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="{x:Static m:LeftoverState.Failed}">
+                    <Setter TargetName="state" Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="18,16,18,14">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock x:Name="TitleText" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
-                       Text="{Binding [LeftoversHint], Source={x:Static s:Loc.Instance}}"/>
-        </StackPanel>
+        <!-- Title + count -->
+        <DockPanel Grid.Row="0">
+            <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBlock x:Name="CountText" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource BrandBrush}"
+                           HorizontalAlignment="Right"/>
+                <TextBlock x:Name="CountLabel" FontSize="11.5" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="PhaseText" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+            </StackPanel>
+        </DockPanel>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
-            <Button Click="SelectAll_Click" Content="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
-            <Button Click="SelectNone_Click" Content="{Binding [SelectNone], Source={x:Static s:Loc.Instance}}"/>
-            <Button Click="SelectHigh_Click" Content="{Binding [SelectHigh], Source={x:Static s:Loc.Instance}}"/>
-        </StackPanel>
+        <ProgressBar x:Name="ScanBar" Grid.Row="1" Height="4" Margin="0,10,0,10" Minimum="0" Maximum="5"
+                     Foreground="{StaticResource BrandBrush}" Background="{StaticResource RowBrush}" BorderThickness="0"/>
 
-        <DataGrid Grid.Row="2" x:Name="LeftoverGrid" IsReadOnly="False">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Header="" Width="36">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                      HorizontalAlignment="Center"/>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Width="90" SortMemberPath="Confidence"
-                                        Header="{Binding [ColConfidence], Source={x:Static s:Loc.Instance}}">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <TextBlock x:Name="t" Text="{Binding ConfidenceText}" FontWeight="SemiBold"/>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding Confidence}" Value="{x:Static m:Confidence.High}">
-                                    <Setter TargetName="t" Property="Foreground" Value="{StaticResource SuccessBrush}"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Confidence}" Value="{x:Static m:Confidence.Medium}">
-                                    <Setter TargetName="t" Property="Foreground" Value="{StaticResource WarnBrush}"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding Confidence}" Value="{x:Static m:Confidence.Low}">
-                                    <Setter TargetName="t" Property="Foreground" Value="{StaticResource DangerBrush}"/>
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn x:Name="ProgramColumn" Binding="{Binding ProgramName}" Width="150" IsReadOnly="True"
-                                    Visibility="Collapsed"
-                                    Header="{Binding [ColForProgram], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding KindText}" Width="115" IsReadOnly="True"
-                                    Header="{Binding [ColKind], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Path}" Width="3*" IsReadOnly="True"
-                                    Header="{Binding [ColPath], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding ValueText}" Width="110" IsReadOnly="True"
-                                    Header="{Binding [ColValue], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Reason}" Width="2*" IsReadOnly="True"
-                                    Header="{Binding [ColReason], Source={x:Static s:Loc.Instance}}"/>
-            </DataGrid.Columns>
-        </DataGrid>
+        <!-- Where it looked: chips -->
+        <WrapPanel Grid.Row="2" x:Name="ChipsPanel" Margin="0,0,0,4"/>
 
-        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+        <!-- Found leftovers, grouped -->
+        <Border Grid.Row="3" Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="6">
+            <Grid>
+                <ListBox x:Name="ItemsList" ItemTemplate="{StaticResource RowTemplate}" Background="Transparent" BorderThickness="0"
+                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                         VirtualizingPanel.ScrollUnit="Pixel">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="4,1"/>
+                            <Setter Property="Focusable" Value="False"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="bd" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Background" Value="{StaticResource RowBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="6,10,0,4">
+                                        <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  ("/><Run Text="{Binding ItemCount, Mode=OneWay}"/><Run Text=")"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                </ListBox>
+                <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
+                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center" Margin="20"
+                           IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+
+        <!-- Footer -->
+        <DockPanel Grid.Row="4" Margin="0,12,0,0">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button Click="Close_Click" Content="{Binding [Close], Source={x:Static s:Loc.Instance}}"/>
-                <Button x:Name="DeleteButton" Style="{StaticResource DangerButton}" Click="Delete_Click" Margin="0"
+                <Button x:Name="OpenBackupButton" Click="OpenBackup_Click" Visibility="Collapsed"
+                        Content="{Binding [OpenBackup], Source={x:Static s:Loc.Instance}}"/>
+                <Button x:Name="CloseButton" Click="Close_Click" Content="{Binding [Close], Source={x:Static s:Loc.Instance}}"/>
+                <Button x:Name="DeleteButton" Style="{StaticResource DangerButton}" Click="Delete_Click" Margin="0" IsEnabled="False"
                         Content="{Binding [DeleteSelected], Source={x:Static s:Loc.Instance}}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,12,0">
+                <Button x:Name="SelAllButton" Click="SelectAll_Click" Padding="8,3" FontSize="12"
+                        Content="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                <Button x:Name="SelNoneButton" Click="SelectNone_Click" Padding="8,3" FontSize="12"
+                        Content="{Binding [SelectNone], Source={x:Static s:Loc.Instance}}"/>
             </StackPanel>
             <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis"/>
