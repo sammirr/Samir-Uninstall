@@ -24,6 +24,10 @@ public class TraceRecord
     public List<string> UninstallKeys { get; set; } = new();   // full registry paths
     public List<string> DisplayNames { get; set; } = new();
     public List<TraceItem> Items { get; set; } = new();
+    public bool Auto { get; set; }   // recorded by the background monitor
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string SourceText => Loc.T(Auto ? "TrSourceAuto" : "TrSourceManual");
 
     // Filled when loaded from disk
     [System.Text.Json.Serialization.JsonIgnore] public string FilePath { get; set; } = "";

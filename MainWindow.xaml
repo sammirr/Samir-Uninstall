@@ -34,6 +34,12 @@
                     <RadioButton x:Name="NavStore" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE719;"
                                  Checked="Nav_Checked"
                                  Content="{Binding [NavStore], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavProcesses" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE9D9;"
+                                 Checked="Nav_Checked"
+                                 Content="{Binding [NavProcesses], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavCleanup" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE74C;"
+                                 Checked="Nav_Checked"
+                                 Content="{Binding [NavCleanup], Source={x:Static s:Loc.Instance}}"/>
                     <RadioButton x:Name="NavTrace" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE7C4;"
                                  Checked="Nav_Checked"
                                  Content="{Binding [NavTrace], Source={x:Static s:Loc.Instance}}"/>
@@ -149,6 +155,189 @@
                 </Border>
             </Grid>
 
+            <!-- ───── Processes page ───── -->
+            <Grid x:Name="ProcessesPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{Binding [NavProcesses], Source={x:Static s:Loc.Instance}}" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Text="{Binding [PmHint], Source={x:Static s:Loc.Instance}}"/>
+                </StackPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="PmOpenButton" Click="PmOpenLocation_Click"
+                                Content="{Binding [PmOpenLocation], Source={x:Static s:Loc.Instance}}"/>
+                        <Button x:Name="PmUninstallButton" Click="PmUninstall_Click"
+                                Content="{Binding [PmUninstall], Source={x:Static s:Loc.Instance}}"/>
+                        <Button x:Name="PmEndButton" Style="{StaticResource DangerButton}" Click="PmEnd_Click" Margin="0"
+                                Content="{Binding [PmEnd], Source={x:Static s:Loc.Instance}}"/>
+                    </StackPanel>
+                    <Grid Margin="0,0,12,0">
+                        <TextBox x:Name="PmSearchBox" TextChanged="PmSearch_TextChanged"/>
+                        <TextBlock x:Name="PmSearchPlaceholder" IsHitTestVisible="False" Margin="11,0,0,0"
+                                   VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                                   Text="{Binding [SearchPlaceholder], Source={x:Static s:Loc.Instance}}"/>
+                    </Grid>
+                </DockPanel>
+
+                <DataGrid Grid.Row="2" x:Name="ProcessGrid" IsReadOnly="True"
+                          PreviewMouseRightButtonDown="Grid_PreviewMouseRightButtonDown"
+                          SelectionChanged="ProcessGrid_SelectionChanged">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu x:Name="ProcessMenu" Opened="ProcessMenu_Opened">
+                            <MenuItem Tag="&#xE711;" Click="PmEnd_Click" Header="{Binding [PmEnd], Source={x:Static s:Loc.Instance}}"/>
+                            <MenuItem Tag="&#xE8BB;" Click="PmEndTree_Click" Header="{Binding [PmEndTree], Source={x:Static s:Loc.Instance}}"/>
+                            <Separator/>
+                            <MenuItem Tag="&#xE838;" Click="PmOpenLocation_Click" Header="{Binding [PmOpenLocation], Source={x:Static s:Loc.Instance}}"/>
+                            <MenuItem x:Name="PmMenuUninstall" Tag="&#xE74D;" Click="PmUninstall_Click" Header="{Binding [PmUninstall], Source={x:Static s:Loc.Instance}}"/>
+                            <MenuItem Tag="&#xE774;" Click="PmGoogle_Click" Header="{Binding [CmGoogle], Source={x:Static s:Loc.Instance}}"/>
+                            <MenuItem Tag="&#xE8C8;" Click="PmCopyPath_Click" Header="{Binding [PmCopyPath], Source={x:Static s:Loc.Instance}}"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="3*" SortMemberPath="Description"
+                                                Header="{Binding [PmColName], Source={x:Static s:Loc.Instance}}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Description}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Binding="{Binding Name}" Width="1.5*"
+                                            Header="{Binding [PmColProcess], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Pid}" Width="70" Header="PID"/>
+                        <DataGridTextColumn Binding="{Binding CpuText}" Width="70" SortMemberPath="Cpu" Header="CPU %"/>
+                        <DataGridTextColumn Binding="{Binding MemoryText}" Width="100" SortMemberPath="Memory"
+                                            Header="{Binding [PmColMemory], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding OwnerName}" Width="2*"
+                                            Header="{Binding [ColForProgram], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Path}" Width="3*"
+                                            Header="{Binding [ColPath], Source={x:Static s:Loc.Instance}}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Border Grid.Row="3" Margin="0,10,0,0" Padding="10,8" CornerRadius="6" Background="{StaticResource PanelBrush}">
+                    <TextBlock x:Name="PmStatusText" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                </Border>
+            </Grid>
+
+            <!-- ───── Cleanup page (drivers + Windows Update) ───── -->
+            <Grid x:Name="CleanupPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{Binding [NavCleanup], Source={x:Static s:Loc.Instance}}" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Text="{Binding [ClHint], Source={x:Static s:Loc.Instance}}"/>
+                </StackPanel>
+
+                <!-- Drivers -->
+                <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button x:Name="DrScanButton" Click="DrScan_Click" Style="{StaticResource AccentButton}"
+                                        Content="{Binding [DrScan], Source={x:Static s:Loc.Instance}}"/>
+                                <Button x:Name="DrDeleteButton" Click="DrDelete_Click" Style="{StaticResource DangerButton}" Margin="0"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding [DrTitle], Source={x:Static s:Loc.Instance}}" FontSize="15" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Grid.Row="1" Text="{Binding [DrHint], Source={x:Static s:Loc.Instance}}" TextWrapping="Wrap"
+                                   Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                        <DataGrid Grid.Row="2" x:Name="DriversGrid" IsReadOnly="True" MinHeight="140">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Width="38" CanUserSort="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding CanDelete}" HorizontalAlignment="Center" Click="DriverCheck_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Binding="{Binding OriginalName}" Width="1.6*"
+                                                    Header="{Binding [DrColDriver], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding Provider}" Width="1.4*"
+                                                    Header="{Binding [ColPublisher], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding ClassName}" Width="1*"
+                                                    Header="{Binding [DrColClass], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding VersionText}" Width="1*"
+                                                    Header="{Binding [ColVersion], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding DateText}" Width="95"
+                                                    Header="{Binding [ColDate], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding SizeText}" Width="85" SortMemberPath="Size"
+                                                    Header="{Binding [ColSize], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding StatusText}" Width="110"
+                                                    Header="{Binding [ColStatus], Source={x:Static s:Loc.Instance}}"/>
+                                <DataGridTextColumn Binding="{Binding PublishedName}" Width="85" Header="INF"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                            <CheckBox x:Name="DrRestoreCheck" DockPanel.Dock="Right" IsChecked="True"
+                                      Content="{Binding [RestorePoint], Source={x:Static s:Loc.Instance}}"/>
+                            <TextBlock x:Name="DrStatusText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Windows Update -->
+                <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="16">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button x:Name="WuAnalyzeButton" Click="WuAnalyze_Click"
+                                        Content="{Binding [WuAnalyze], Source={x:Static s:Loc.Instance}}"/>
+                                <Button x:Name="WuCleanButton" Click="WuClean_Click" Style="{StaticResource DangerButton}" Margin="0"
+                                        Content="{Binding [WuClean], Source={x:Static s:Loc.Instance}}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding [WuTitle], Source={x:Static s:Loc.Instance}}" FontSize="15" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock x:Name="WuDownloadSize" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}"/>
+                            <CheckBox x:Name="WuDownloadCheck" IsChecked="True"
+                                      Content="{Binding [WuDownload], Source={x:Static s:Loc.Instance}}"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock x:Name="WuDoSize" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}"/>
+                            <CheckBox x:Name="WuDoCheck" IsChecked="True"
+                                      Content="{Binding [WuDo], Source={x:Static s:Loc.Instance}}"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}"
+                                       Text="{Binding [WuDismTime], Source={x:Static s:Loc.Instance}}"/>
+                            <CheckBox x:Name="WuDismCheck" IsChecked="False"
+                                      Content="{Binding [WuDism], Source={x:Static s:Loc.Instance}}"/>
+                        </DockPanel>
+                        <ProgressBar x:Name="WuProgress" Height="6" Margin="0,8,0,0" Visibility="Collapsed" IsIndeterminate="True"
+                                     Foreground="{StaticResource BrandBrush}" Background="{StaticResource RowBrush}" BorderThickness="0"/>
+                        <TextBlock x:Name="WuStatusText" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
             <!-- ───── Store apps page ───── -->
             <Grid x:Name="StorePage" Visibility="Collapsed">
                 <Grid.RowDefinitions>
@@ -257,6 +446,12 @@
                         <ProgressBar x:Name="TraceProgress" Height="6" Margin="0,12,0,0" Visibility="Collapsed" IsIndeterminate="True"
                                      Foreground="{StaticResource BrandBrush}" Background="{StaticResource RowBrush}" BorderThickness="0"/>
                         <TextBlock x:Name="TraceStatusText" Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+                        <Border Height="1" Background="{StaticResource BorderBrush}" Margin="0,14,0,10"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Click="GoToSettings_Click" Margin="0"
+                                    Content="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}"/>
+                            <TextBlock x:Name="AutoTrackStatusText" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 
@@ -273,6 +468,8 @@
                                                 Header="{Binding [TrColDate], Source={x:Static s:Loc.Instance}}"/>
                             <DataGridTextColumn Binding="{Binding Name}" Width="*"
                                                 Header="{Binding [TrColName], Source={x:Static s:Loc.Instance}}"/>
+                            <DataGridTextColumn Binding="{Binding SourceText}" Width="120"
+                                                Header="{Binding [TrColSource], Source={x:Static s:Loc.Instance}}"/>
                             <DataGridTextColumn Binding="{Binding FileCount}" Width="110"
                                                 Header="{Binding [TrColFiles], Source={x:Static s:Loc.Instance}}"/>
                             <DataGridTextColumn Binding="{Binding RegistryCount}" Width="110"
@@ -354,6 +551,20 @@
                                        FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
                             <CheckBox x:Name="SoundCheck" Checked="Sound_Changed" Unchecked="Sound_Changed"
                                       Content="{Binding [SoundEnable], Source={x:Static s:Loc.Instance}}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Automatic tracking -->
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding [AtTitle], Source={x:Static s:Loc.Instance}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock Text="{Binding [AtHint], Source={x:Static s:Loc.Instance}}" TextWrapping="Wrap"
+                                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="AutoTrackCheck" Checked="AutoTrack_Changed" Unchecked="AutoTrack_Changed"
+                                      Content="{Binding [AtEnable], Source={x:Static s:Loc.Instance}}"/>
+                            <TextBlock x:Name="AutoTrackSettingsStatus" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}"/>
                         </StackPanel>
                     </Border>
 

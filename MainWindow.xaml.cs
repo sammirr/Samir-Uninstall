@@ -30,6 +30,8 @@ public partial class MainWindow : Window
 
         SidebarVersion.Text = "v" + UpdateService.CurrentVersionText;
         InitSettingsPage();
+        InitProcessPage();
+        UpdateDriverButtons();
 
         Loc.Instance.LanguageChanged += OnLanguageChanged;
         Loaded += async (_, _) =>
@@ -48,17 +50,22 @@ public partial class MainWindow : Window
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (ProgramsPage == null || StorePage == null || TracePage == null || BackupsPage == null || SettingsPage == null)
+        if (ProgramsPage == null || StorePage == null || TracePage == null || BackupsPage == null || SettingsPage == null ||
+            ProcessesPage == null || CleanupPage == null)
             return; // during InitializeComponent
 
         ProgramsPage.Visibility = Vis(NavPrograms);
+        ProcessesPage.Visibility = Vis(NavProcesses);
+        CleanupPage.Visibility = Vis(NavCleanup);
         StorePage.Visibility = Vis(NavStore);
         TracePage.Visibility = Vis(NavTrace);
         BackupsPage.Visibility = Vis(NavBackups);
         SettingsPage.Visibility = Vis(NavSettings);
 
         if (NavStore.IsChecked == true && !_storeLoaded) _ = LoadStoreAsync();
-        if (NavTrace.IsChecked == true) LoadTraces();
+        if (NavTrace.IsChecked == true) { LoadTraces(); RefreshAutoTrackStatus(); }
+        if (NavSettings.IsChecked == true) RefreshAutoTrackStatus();
+        SetProcessPageActive(NavProcesses.IsChecked == true);
         if (NavBackups.IsChecked == true) LoadBackups();
 
         static Visibility Vis(RadioButton r) => r.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -75,6 +82,9 @@ public partial class MainWindow : Window
         LoadBackups();
         LoadTraces();
         UpdateStoreButtons();
+        UpdateDriverButtons();
+        RefreshAutoTrackStatus();
+        if (_drivers.Count > 0) DriversGrid.Items.Refresh();
     }
 
     // ───────────── Program list ─────────────
@@ -86,6 +96,7 @@ public partial class MainWindow : Window
         {
             _all = await Task.Run(ProgramScanner.GetInstalledPrograms);
             ApplyFilter();
+            if (_procOwnersLoaded) _ = LoadProcessOwnersAsync();   // keep process → program links current
             SetBusy(false, "Ready");
         }
         catch (Exception ex)

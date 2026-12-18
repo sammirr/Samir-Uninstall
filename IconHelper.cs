@@ -24,6 +24,16 @@ public static class IconHelper
 
     private static ImageSource? _generic;
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource?> FileIconCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Icon of an exe (cached by path). Falls back to the generic application icon.</summary>
+    public static ImageSource? GetFileIcon(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return Generic();
+        return FileIconCache.GetOrAdd(path, p => FromFile(p) ?? Generic());
+    }
+
     public static ImageSource? GetIcon(InstalledProgram p)
     {
         return FromIconSpec(p.DisplayIconPath)

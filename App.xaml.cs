@@ -8,6 +8,9 @@ namespace SamirUninstaller;
 
 public partial class App : Application
 {
+    private MonitorApp? _monitor;
+    private static bool _monitorMode;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         // UI-thread errors: log + show, keep running
@@ -35,6 +38,27 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Background monitor mode: tray icon + automatic install tracking, no window
+        if (e.Args.Any(a => a.Equals(MonitorManager.Argument, StringComparison.OrdinalIgnoreCase)))
+        {
+            _monitorMode = true;
+            if (!AppSettings.Load().AutoTrack)
+            {
+                Shutdown();   // turned off in Settings
+                return;
+            }
+            _monitor = new MonitorApp();
+            if (!_monitor.Start(this))
+            {
+                _monitor = null;
+                Shutdown();   // another monitor already runs
+            }
+            return;
+        }
+
+        // Keep the background monitor in line with the setting (creates/refreshes its logon task)
+        Task.Run(MonitorManager.Sync);
+
         // Splash → main window
         var main = new MainWindow();
         var splash = new SplashWindow();
@@ -47,6 +71,12 @@ public partial class App : Application
             splash.Close();
         };
         splash.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _monitor?.Dispose();
+        base.OnExit(e);
     }
 
     /// <summary>
@@ -64,6 +94,9 @@ public partial class App : Application
             File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}{Environment.NewLine}");
         }
         catch { }
+
+        // The background monitor never shows dialogs or quits because of an error — it only logs
+        if (_monitorMode) return;
 
         string title;
         try { title = Loc.T("UnexpectedError"); } catch { title = "Unexpected error"; }

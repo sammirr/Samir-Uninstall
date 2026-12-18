@@ -13,6 +13,12 @@ A Windows uninstaller in the spirit of Revo Uninstaller: it runs a program's own
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 1.5
+- **Process manager** — live CPU and memory of every process, which installed program it belongs to; end a process (core Windows processes are protected), open its location, or uninstall its program
+- **Driver cleanup** — finds old driver versions in the driver store. Only packages that have a newer version and are not used by any device are offered; removal uses `pnputil /delete-driver` without `/force`
+- **Windows Update cleanup** — downloaded update files, Delivery Optimization cache, and old components (DISM `/StartComponentCleanup`)
+- **Automatic install tracking** — a small background monitor (tray icon, started at sign-in by a scheduled task) notices when any installer starts, pauses it for a moment to take a "before" snapshot, and records everything the installation adds. Programs installed this way can be removed 100%
+
 ## New in 1.4
 - **Batch uninstall** — check several programs and remove them in one go; all leftovers are shown together
 - **Deep scan** — before the uninstaller runs, the program is fingerprinted (install folder, MSI component data, COM classes / shell extensions, file types and protocols, App Paths, firewall rules, services, tasks, shortcuts). Whatever is still there afterwards is offered as a leftover
@@ -24,7 +30,7 @@ A Windows uninstaller in the spirit of Revo Uninstaller: it runs a program's own
 - Items that belong to another installed program are never pre-selected
 
 ## App
-- Sidebar menu: Programs, Store apps, Traced install, Backups (restore registry backups), Settings (language, sound effects, updates)
+- Sidebar menu: Programs, Processes, Driver cleanup, Store apps, Traced install, Backups, Settings (language, sound effects, automatic tracking, updates)
 - Opening animation and sound effects (can be turned off)
 
 ## Safety

@@ -39,6 +39,11 @@ Source: "publish\SamirUninstaller.exe"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\Samir Uninstaller"; Filename: "{app}\SamirUninstaller.exe"
 Name: "{autodesktop}\Samir Uninstaller"; Filename: "{app}\SamirUninstaller.exe"; Tasks: desktopicon
 
+[UninstallRun]
+; Stop the background monitor and remove its logon task
+Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM SamirUninstaller.exe"; Flags: runhidden; RunOnceId: "StopMonitor"
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""Samir Uninstaller Monitor"" /F"; Flags: runhidden; RunOnceId: "DeleteMonitorTask"
+
 [Run]
 ; Normal install: optional "Launch" checkbox on the last page
 Filename: "{app}\SamirUninstaller.exe"; Description: "{cm:LaunchProgram,Samir Uninstaller}"; Flags: nowait postinstall skipifsilent shellexec

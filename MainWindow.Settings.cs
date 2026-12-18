@@ -17,6 +17,7 @@ public partial class MainWindow
         (Loc.Instance.Language == "az" ? LangAz : LangEn).IsChecked = true;
         SoundCheck.IsChecked = s.SoundEffects;
         AutoCheckBox.IsChecked = s.AutoCheckUpdates;
+        AutoTrackCheck.IsChecked = s.AutoTrack;
         CheckButton.IsEnabled = UpdateService.Repo != null;
         RefreshSettingsTexts();
 
@@ -47,6 +48,42 @@ public partial class MainWindow
         AppSettings.Save(s);
         SoundService.Enabled = s.SoundEffects;
     }
+
+    // ── Automatic tracking ──
+    private async void AutoTrack_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settingsLoading) return;
+        bool on = AutoTrackCheck.IsChecked == true;
+        var s = AppSettings.Load();
+        s.AutoTrack = on;
+        AppSettings.Save(s);
+
+        AutoTrackCheck.IsEnabled = false;
+        AutoTrackSettingsStatus.Text = Loc.T("AtWorking");
+        try
+        {
+            await Task.Run(() => { if (on) MonitorManager.Enable(); else MonitorManager.Disable(); });
+            await Task.Delay(1500);   // give the monitor a moment to start / stop
+        }
+        finally
+        {
+            AutoTrackCheck.IsEnabled = true;
+            RefreshAutoTrackStatus();
+        }
+    }
+
+    private void RefreshAutoTrackStatus()
+    {
+        if (AutoTrackSettingsStatus == null || AutoTrackStatusText == null) return;
+        bool on = AppSettings.Load().AutoTrack;
+        bool running = MonitorManager.IsRunning;
+        var text = !on ? Loc.T("AtStatusOff") : running ? Loc.T("AtStatusOn") : Loc.T("AtStatusStarting");
+        AutoTrackSettingsStatus.Text = text;
+        AutoTrackStatusText.Text = text;
+        AutoTrackStatusText.Foreground = (System.Windows.Media.Brush)FindResource(on && running ? "SuccessBrush" : "MutedBrush");
+    }
+
+    private void GoToSettings_Click(object sender, RoutedEventArgs e) => ShowPage(NavSettings);
 
     // ── Updates ──
     private void AutoCheckBox_Changed(object sender, RoutedEventArgs e)

@@ -15,6 +15,7 @@ public partial class MainWindow
     private string? _traceInstaller;
     private bool _tracing;
     private int _traceSession;   // invalidates a cancelled session's late callbacks
+    private Mutex? _manualTraceMutex;   // tells the background monitor not to track this installation twice
 
     private void LoadTraces()
     {
@@ -39,6 +40,7 @@ public partial class MainWindow
 
         int session = ++_traceSession;
         _tracing = true;
+        try { _manualTraceMutex = new Mutex(true, InstallMonitor.ManualTraceMutex, out _); } catch { _manualTraceMutex = null; }
         _traceInstaller = dlg.FileName;
         SetTraceUi(running: true, finishVisible: false);
         TraceStatusText.Text = Loc.T("TrStep1");
@@ -116,6 +118,12 @@ public partial class MainWindow
 
     private void ResetTrace()
     {
+        if (_manualTraceMutex != null)
+        {
+            try { _manualTraceMutex.ReleaseMutex(); } catch { }
+            _manualTraceMutex.Dispose();
+            _manualTraceMutex = null;
+        }
         _tracing = false;
         _traceBefore = null;
         _traceInstaller = null;
