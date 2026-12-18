@@ -36,7 +36,7 @@ public static class MonitorManager
     {
         try
         {
-            if (AppSettings.Load().AutoTrack) Enable();
+            if (AppSettings.Load().AutoTrack || RootGuard.HasEntries) Enable();
         }
         catch (Exception ex) { Logger.Error("Monitor sync: " + ex.Message); }
     }
@@ -119,6 +119,13 @@ public static class MonitorManager
     </Exec>
   </Actions>
 </Task>";
+    }
+
+    /// <summary>Keeps the monitor in line after a setting or the "cut the root" list changed.</summary>
+    public static void Apply()
+    {
+        if (AppSettings.Load().AutoTrack || RootGuard.HasEntries) Enable();
+        else Disable();
     }
 
     public static void Disable()

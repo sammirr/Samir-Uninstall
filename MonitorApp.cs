@@ -5,7 +5,8 @@ using System.Windows.Controls;
 namespace UpRoot.Services;
 
 /// <summary>
-/// "--monitor" mode: no window, a tray icon and the <see cref="InstallMonitor"/>.
+/// "--monitor" mode: no window, a tray icon and the <see cref="InstallMonitor"/>
+/// (automatic install tracking and/or the "cut the root" guard).
 /// One instance per session (named mutex); stops when the stop event is set (setting turned off).
 /// </summary>
 public sealed class MonitorApp : IDisposable
@@ -33,12 +34,14 @@ public sealed class MonitorApp : IDisposable
         _stopWait = ThreadPool.RegisterWaitForSingleObject(_stop, (_, _) =>
             app.Dispatcher.BeginInvoke(() => app.Shutdown()), null, Timeout.Infinite, executeOnlyOnce: true);
 
-        _tray = new TrayIcon(Loc.T("MonTip"));
+        _tray = new TrayIcon(Loc.T(AppSettings.Load().AutoTrack ? "MonTip" : "MonTipGuard"));
         _tray.Menu = BuildMenu(app);
         _tray.DoubleClick += OpenMainApp;
 
         _monitor = new InstallMonitor();
         _monitor.Notify += (title, text) => app.Dispatcher.BeginInvoke(() => _tray?.ShowBalloon(title, text));
+        // Tracking turned off and the "cut the root" list emptied → nothing left to do
+        _monitor.NothingToDo += () => app.Dispatcher.BeginInvoke(() => app.Shutdown());
         _monitor.Start();
         return true;
     }

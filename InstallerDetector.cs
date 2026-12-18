@@ -11,7 +11,8 @@ public record ProcessFacts(
     string? ProductName,
     string? Comments,
     string? OriginalFileName,
-    bool BuilderSignature = false);   // WiX / NSIS / Inno binary signature (see PeInspector)
+    bool BuilderSignature = false,    // WiX / NSIS / Inno binary signature (see PeInspector)
+    string? Company = null);
 
 /// <summary>
 /// Decides whether a new process is a program installer (pure logic — no system calls, unit-tested).

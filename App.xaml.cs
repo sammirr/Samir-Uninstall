@@ -46,7 +46,7 @@ public partial class App : Application
         {
             _monitorMode = true;
             Task.Run(LegacyMigration.RetireOldMonitor);
-            if (!AppSettings.Load().AutoTrack)
+            if (!AppSettings.Load().AutoTrack && !RootGuard.HasEntries)
             {
                 Shutdown();   // turned off in Settings
                 return;

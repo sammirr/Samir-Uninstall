@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         if (ProgramsPage == null || StorePage == null || TracePage == null || BackupsPage == null || SettingsPage == null ||
             ProcessesPage == null || CleanupPage == null ||
             NavPrograms == null || NavStore == null || NavProcesses == null || NavCleanup == null ||
-            NavTrace == null || NavBackups == null || NavSettings == null)
+            NavTrace == null || NavBackups == null || NavSettings == null || NavBundles == null || BundlesPage == null)
             return; // during InitializeComponent (the dock is created after the pages)
 
         ProgramsPage.Visibility = Vis(NavPrograms);
@@ -63,12 +63,14 @@ public partial class MainWindow : Window
         TracePage.Visibility = Vis(NavTrace);
         BackupsPage.Visibility = Vis(NavBackups);
         SettingsPage.Visibility = Vis(NavSettings);
+        BundlesPage.Visibility = Vis(NavBundles);
 
         if (NavStore.IsChecked == true && !_storeLoaded) _ = LoadStoreAsync();
         if (NavTrace.IsChecked == true) { LoadTraces(); RefreshAutoTrackStatus(); }
         if (NavSettings.IsChecked == true) RefreshAutoTrackStatus();
         SetProcessPageActive(NavProcesses.IsChecked == true);
         if (NavBackups.IsChecked == true) LoadBackups();
+        if (NavBundles.IsChecked == true) OnBundlesPageShown();
 
         // Soft slide-in of the page that just opened
         FrameworkElement? shown = NavPrograms.IsChecked == true ? ProgramsPage
@@ -77,6 +79,7 @@ public partial class MainWindow : Window
             : NavStore.IsChecked == true ? StorePage
             : NavTrace.IsChecked == true ? TracePage
             : NavBackups.IsChecked == true ? BackupsPage
+            : NavBundles.IsChecked == true ? BundlesPage
             : SettingsPage;
         AnimatePageIn(shown);
 
@@ -188,9 +191,11 @@ public partial class MainWindow : Window
         if (targets.Count > 0) _ = RunUninstallAsync(targets);
     }
 
-    private async Task RunUninstallAsync(List<InstalledProgram> targets)
+    /// <param name="rootCut">"Cut the root": also remove what could bring it back and keep it off the PC (single program).</param>
+    private async Task RunUninstallAsync(List<InstalledProgram> targets, bool rootCut = false)
     {
         if (_busy || targets.Count == 0) return;
+        if (rootCut && targets.Count != 1) rootCut = false;
 
         // UpRoot can't remove itself while running
         var self = targets.Where(p => CriticalGuard.Check(p) == CriticalLevel.Self).ToList();
@@ -207,7 +212,8 @@ public partial class MainWindow : Window
         if (!batch)
         {
             var p = targets[0];
-            if (Ask(Loc.F("ConfirmUninstallText", p.Name), "ConfirmUninstallTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
+            var confirm = rootCut ? Loc.F("RootCutConfirm", p.Name) : Loc.F("ConfirmUninstallText", p.Name);
+            if (Ask(confirm, rootCut ? "RootCutTitle" : "ConfirmUninstallTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
             var level = CriticalGuard.Check(p);
             if (level != CriticalLevel.None && AskWarning(Loc.F(CriticalGuard.MessageKey(level), p.Name)) != MessageBoxResult.Yes)
@@ -230,8 +236,17 @@ public partial class MainWindow : Window
                 return;
         }
 
+        List<InstalledProgram>? followUp = null;
+        // Programs that came back after a root cut: lift their guard while their uninstallers run
+        var suspendedGuard = await Task.Run(() => RootGuard.SuspendFor(targets));
         try
         {
+            if (suspendedGuard.Count > 0)
+            {
+                SetBusy(true, "GuardPausing");
+                await Task.Delay(4000);   // the monitor re-reads the list every 3 seconds
+            }
+
             if (RestorePointCheck.IsChecked == true)
             {
                 SetBusy(true, "CreatingRestorePoint");
@@ -258,6 +273,14 @@ public partial class MainWindow : Window
                 SetBusyRaw(prefix + Loc.F("Fingerprint", p.Name));
                 var session = new UninstallSession(p, others);
                 await Task.Run(() => session.Fingerprint(progress));
+
+                // Root cut: who signed its files — read now, they are gone after the uninstall
+                GuardEntry? guardEntry = null;
+                if (rootCut)
+                {
+                    var signer = await Task.Run(() => RootGuard.SignerOf(p));
+                    guardEntry = RootGuard.EntryFor(p, signer);
+                }
 
                 // 2) The program's own uninstaller
                 SetBusyRaw(prefix + Loc.F("UninstallerRunning", p.Name));
@@ -290,17 +313,61 @@ public partial class MainWindow : Window
                 // 3) Leftovers = fingerprint items still present + new findings
                 SetBusyRaw(prefix + Loc.T("ScanningLeftovers"));
                 leftovers.AddRange(await Task.Run(() => session.FindLeftovers(progress)));
+
+                // 4) Root cut: updaters / services / tasks found by signature or name, and keep it off the PC
+                if (guardEntry != null && !UninstallRunner.StillInstalled(p))
+                {
+                    SetBusyRaw(Loc.F("RootScanning", p.Name));
+                    var entry = guardEntry;
+                    List<InstalledProgram> related = new();
+                    var sources = await Task.Run(() => RootGuard.FindReinstallSources(entry, others, out related));
+                    var have = leftovers.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);
+                    foreach (var src in sources)
+                    {
+                        src.ProgramName = p.Name;
+                        if (have.TryGetValue(src.Key, out var existing))
+                        {
+                            if (existing.Confidence < src.Confidence) existing.Confidence = src.Confidence;
+                        }
+                        else leftovers.Add(src);
+                    }
+                    RootGuard.Add(entry);
+                    await Task.Run(MonitorManager.Apply);   // the monitor guards the list from now on
+                    if (related.Count > 0) followUp = related;
+                }
             }
 
             var title = batch ? Loc.F("BatchLeftoversTitle", targets.Count) : targets[0].Name;
             ShowLeftovers(title, leftovers, batch, skipped);
+
+            if (followUp != null)
+            {
+                var names = string.Join("\n", followUp.Select(x => "• " + x.Name));
+                if (Ask(Loc.F("RootRelated", targets[0].Name, names), "RootCutTitle", MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    followUp = null;
+            }
         }
         finally
         {
+            try { RootGuard.Restore(suspendedGuard); } catch (Exception ex) { Logger.Error("Guard restore: " + ex.Message); }
             _busy = false;
             Cursor = null;
             UpdateButtons();
             await ReloadKeepStatusAsync();
+            if (NavBundles.IsChecked == true)
+            {
+                LoadGuardList();
+                _bnLoaded = false;
+                _ = ScanBundlesAsync();
+            }
+        }
+
+        if (followUp != null && followUp.Count > 0)
+        {
+            // Pick the freshly loaded objects of the same programs
+            var ids = followUp.Select(BundleDetector.IdOf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var fresh = _all.Where(x => ids.Contains(BundleDetector.IdOf(x))).ToList();
+            if (fresh.Count > 0) await RunUninstallAsync(fresh);
         }
     }
 

@@ -62,7 +62,8 @@ public partial class MainWindow
         AutoTrackSettingsStatus.Text = Loc.T("AtWorking");
         try
         {
-            await Task.Run(() => { if (on) MonitorManager.Enable(); else MonitorManager.Disable(); });
+            // The monitor also guards the "cut the root" list — it keeps running while that list is not empty
+            await Task.Run(MonitorManager.Apply);
             await Task.Delay(1500);   // give the monitor a moment to start / stop
         }
         finally

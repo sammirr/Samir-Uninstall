@@ -13,6 +13,21 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.2 — Hidden installs and "Cut the root"
+- **Hidden installs** page (Remove group): finds programs that came along with another program — usually pre-ticked "offers" inside installers (Opera, McAfee, Avast…). Evidence levels:
+  - **Certain** — UpRoot recorded the installation itself and the same installer added them
+  - **Most likely** — a program known for being bundled was installed within 10 minutes of another company's program
+  - **Check** — two programs of different companies installed within 3 minutes (not reported during mass installs such as setting up a new PC)
+  - **Often bundled** — known bundleware whose origin is unknown
+  Install times come from the Windows Installer log, the program folder and its uninstall entry, checked against the install date. Runtimes, drivers and Windows parts are never reported. Nothing is removed until you choose
+- **Cut the root** (Hidden installs page, or right-click in Programs) — for programs that keep coming back, like Avast:
+  - runs the uninstaller and removes all leftovers
+  - also removes its updaters, services, scheduled tasks and startup entries — found by the program's digital signature, even in other folders (entries inside another program's folder are never touched)
+  - points out other programs of the same company that may bring it back, and offers to remove them too
+  - keeps it off the PC: the background monitor stops its installers (matched by name AND signature), never its uninstallers, and tells you if it gets installed some other way. Works even with automatic tracking turned off
+  - "Allow again" on the list lets it be installed later
+- Option to stop Windows from installing suggested Store apps by itself (Candy Crush & co.)
+
 ## New in 2.1
 - Bigger app icon: the bin now fills the icon (lid lifted, folders peeking out), so it reads clearly on the desktop, taskbar and Start menu
 
