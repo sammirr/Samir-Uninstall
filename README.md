@@ -24,7 +24,7 @@ All source files are in the repository root (flat). The version is in `app_versi
 ## GitHub build (one-time setup)
 1. Upload all files to the repository root.
 2. **Add file → Create new file**, name it `.github/workflows/build.yml` and paste the contents of `WORKFLOW-build.yml.txt`.
-3. Every push builds `SamirUninstaller-<version>.exe` (Actions → artifact) and creates a Release `v<version>`.
+3. Done — this workflow never needs editing again. Every push runs `build.ps1`, builds `SamirUninstaller-<version>.exe` (Actions → artifact) and creates a Release `v<version>`.
 
 ## Updating
-Upload the changed files, bump `app_version.txt`, and the new version is built automatically.
+Upload the new files (including `app_version.txt` and, if changed, `build.ps1`). The new version is built and released automatically.
