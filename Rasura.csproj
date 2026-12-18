@@ -42,6 +42,13 @@
     <EmbeddedResource Include="snd_done.wav" LogicalName="snd_done.wav" />
   </ItemGroup>
 
+  <!-- Files of older versions that may still be in the repository (never compiled) -->
+  <ItemGroup>
+    <Compile Remove="SettingsWindow.xaml.cs" />
+    <Page Remove="SettingsWindow.xaml" />
+    <None Remove="SettingsWindow.xaml" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- WinForms and WPF share type names; prefer the WPF ones -->
     <Using Remove="System.Windows.Forms" />

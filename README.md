@@ -15,6 +15,11 @@ A Windows uninstaller in the spirit of Revo Uninstaller: it runs a program's own
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 1.8
+- Build fix: files left in the repository by older versions (`SettingsWindow.xaml`, `SettingsWindow.xaml.cs`, `SamirUninstaller.csproj`) are no longer compiled — they made the build fail after the rename
+- `build.ps1` now also checks that every file is in the repository root and shows a clear message if something is missing, ignores old project files left from the previous name (`SamirUninstaller.csproj`), and validates `app_version.txt`
+- App icon rebuilt with the standard Windows sizes only (16, 24, 32, 48, 64, 128, 256)
+
 ## New in 1.7 — Samir Uninstaller is now **Rasura**
 - New name, new neon logo (an open bin overflowing with folders) and a mint dark theme
 - New opening animation: the bin opens its lid, apps and folders are tossed in, then "Rasura — Created by Samir" appears (click to skip)
