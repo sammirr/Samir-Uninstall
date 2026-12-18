@@ -5,7 +5,7 @@ using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public record UpdateInfo(Version Version, string VersionText, string DownloadUrl, string Notes);
 
@@ -20,7 +20,7 @@ public static class UpdateService
     private static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Rasura-Updater");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("UpRoot-Updater");
         c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return c;
     }
@@ -84,9 +84,9 @@ public static class UpdateService
     /// <summary>Downloads the new exe, swaps it in place of the running one and restarts.</summary>
     public static async Task DownloadAndInstallAsync(UpdateInfo info, IProgress<int>? progress = null)
     {
-        var tempDir = Path.Combine(Path.GetTempPath(), "Rasura-update");
+        var tempDir = Path.Combine(Path.GetTempPath(), "UpRoot-update");
         Directory.CreateDirectory(tempDir);
-        var tempFile = Path.Combine(tempDir, $"Rasura-{info.VersionText}.exe");
+        var tempFile = Path.Combine(tempDir, $"UpRoot-{info.VersionText}.exe");
 
         // 1) Download
         using (var response = await Http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead))

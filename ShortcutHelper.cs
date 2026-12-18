@@ -1,4 +1,4 @@
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Reads the target path of a .lnk shortcut (via WScript.Shell COM).</summary>
 public static class ShortcutHelper

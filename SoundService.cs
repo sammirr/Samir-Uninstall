@@ -3,14 +3,14 @@ using System.Media;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public enum SoundKind { Click, Open, Done }
 
 /// <summary>
 /// Plays the embedded sound effects (snd_click / snd_open / snd_done .wav, "Quiet luxury" set).
 /// Sounds can overlap (e.g. the clicks of the opening animation over the opening chime), so they are played
-/// with WPF MediaPlayer from small cached files in %LocalAppData%\Rasura\Sounds.
+/// with WPF MediaPlayer from small cached files in %LocalAppData%\UpRoot\Sounds.
 /// Falls back to SoundPlayer (one sound at a time) if that is not possible.
 /// </summary>
 public static class SoundService
@@ -23,7 +23,7 @@ public static class SoundService
     public static bool Enabled { get; set; } = AppSettings.Load().SoundEffects;
 
     private static string SoundDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rasura", "Sounds");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UpRoot", "Sounds");
 
     public static void Play(SoundKind kind)
     {

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Finds and closes processes that run from a folder (needed before files can be deleted).</summary>
 public static class ProcessHelper

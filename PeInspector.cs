@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// Recognizes installers built with common tools by their binary signature:

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public class BackupInfo
 {

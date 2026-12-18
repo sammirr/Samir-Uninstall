@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Runs a PowerShell script hidden and returns (exit code, stdout, stderr).</summary>
 public static class PowerShellRunner

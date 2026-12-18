@@ -1,6 +1,6 @@
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public enum CriticalLevel { None, Runtime, Driver, System, Self }
 
@@ -29,12 +29,19 @@ public static class CriticalGuard
         "Microsoft OneDrive", "Windows Subsystem", "Microsoft Defender", "Microsoft Store"
     };
 
+    /// <summary>Uninstall key written by our Inno Setup installer (AppId + "_is1").</summary>
+    public const string OurSetupKey = "{8F3C2A51-6B7D-4E2A-9C1F-5A7B3D9E2C41}_is1";
+
     public static CriticalLevel Check(InstalledProgram p)
     {
         var n = p.Name;
         var pub = p.Publisher;
 
-        if (n.Contains("Rasura", StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Self;
+        // Ourselves: our own setup entry (same AppId since "Samir Uninstaller"), or a portable copy.
+        // Matched exactly - other programs with a similar name (e.g. another "Uproot") stay removable.
+        if (p.SubKeyName.Equals(OurSetupKey, StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Self;
+        if (n.Equals("UpRoot", StringComparison.OrdinalIgnoreCase) && pub.Equals("Samir", StringComparison.OrdinalIgnoreCase))
+            return CriticalLevel.Self;
 
         if (n.StartsWith("Microsoft Edge WebView2", StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Runtime;
         if (SystemApps.Any(s => n.StartsWith(s, StringComparison.OrdinalIgnoreCase))) return CriticalLevel.System;

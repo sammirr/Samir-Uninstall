@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using Rasura.Models;
-using Rasura.Services;
+using UpRoot.Models;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Store apps page: list, search, remove (single or checked).</summary>
 public partial class MainWindow

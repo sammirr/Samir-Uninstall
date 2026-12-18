@@ -1,35 +1,62 @@
-<Window x:Class="Rasura.Views.MainWindow"
+<Window x:Class="UpRoot.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:s="clr-namespace:Rasura.Services"
+        xmlns:s="clr-namespace:UpRoot.Services"
         Title="{Binding [AppTitle], Source={x:Static s:Loc.Instance}}"
         Icon="pack://application:,,,/app.ico"
         Height="740" Width="1240" MinWidth="900" MinHeight="500"
         WindowStartupLocation="CenterScreen" Style="{StaticResource DarkWindow}">
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="222"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <!-- ═════════ Top bar: logo + name + version ═════════ -->
-        <DockPanel Grid.Row="0" Margin="22,14,22,4" LastChildFill="False">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                <Image Source="pack://application:,,,/logo.png" Width="34" Height="34"/>
-                <TextBlock Text="Rasura" FontSize="18" FontWeight="SemiBold" Foreground="#EAF7F2"
-                           VerticalAlignment="Center" Margin="10,0,0,0">
-                    <TextBlock.Effect>
-                        <DropShadowEffect Color="#5DCAA5" BlurRadius="12" ShadowDepth="0" Opacity="0.45"/>
-                    </TextBlock.Effect>
-                </TextBlock>
-            </StackPanel>
-            <TextBlock x:Name="SidebarVersion" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}"
-                       FontSize="12" VerticalAlignment="Center"/>
-        </DockPanel>
+        <!-- ═════════ Grouped sidebar ═════════ -->
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="12,16,12,14">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,8">
+                    <Image Source="pack://application:,,,/logo.png" Width="34" Height="34"/>
+                    <TextBlock Text="UpRoot" FontSize="18" FontWeight="SemiBold" Foreground="#EAF7F2"
+                               VerticalAlignment="Center" Margin="10,0,0,0">
+                        <TextBlock.Effect>
+                            <DropShadowEffect Color="#5DCAA5" BlurRadius="12" ShadowDepth="0" Opacity="0.45"/>
+                        </TextBlock.Effect>
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="12,0,0,0">
+                    <TextBlock x:Name="SidebarVersion" Foreground="{StaticResource MutedBrush}" FontSize="12"/>
+                    <TextBlock Text="{Binding [CreatedBySamir], Source={x:Static s:Loc.Instance}}" Foreground="#4E7A70" FontSize="11" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SideGroup}" Text="{Binding [GrpRemove], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavPrograms" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE71D;" IsChecked="True"
+                                 Checked="Nav_Checked" Content="{Binding [NavPrograms], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavStore" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE719;"
+                                 Checked="Nav_Checked" Content="{Binding [NavStore], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavTrace" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE7C4;"
+                                 Checked="Nav_Checked" Content="{Binding [NavTrace], Source={x:Static s:Loc.Instance}}"/>
+
+                    <TextBlock Style="{StaticResource SideGroup}" Text="{Binding [GrpSpeed], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavProcesses" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE9D9;"
+                                 Checked="Nav_Checked" Content="{Binding [NavProcesses], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavCleanup" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE74C;"
+                                 Checked="Nav_Checked" Content="{Binding [NavCleanup], Source={x:Static s:Loc.Instance}}"/>
+
+                    <TextBlock Style="{StaticResource SideGroup}" Text="{Binding [GrpSafety], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavBackups" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE81C;"
+                                 Checked="Nav_Checked" Content="{Binding [NavBackups], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource SideItem}" GroupName="nav" Tag="&#xE713;"
+                                 Checked="Nav_Checked" Content="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
         <!-- ═════════ Pages ═════════ -->
-        <!-- Bottom margin leaves room for the floating dock -->
-        <Grid x:Name="PagesHost" Grid.Row="1" Margin="22,8,22,96">
+        <Grid x:Name="PagesHost" Grid.Column="1" Margin="22,18,22,16">
 
             <!-- ───── Programs page ───── -->
             <Grid x:Name="ProgramsPage">
@@ -591,36 +618,5 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- ═════════ Floating dock (navigation) ═════════ -->
-        <Border Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16"
-                Background="#E6161D1E" BorderBrush="#2E3A3B" BorderThickness="1" CornerRadius="20" Padding="10,6">
-            <Border.Effect>
-                <DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="4" Opacity="0.55"/>
-            </Border.Effect>
-            <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="NavPrograms" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE71D;"
-                             IsChecked="True" Checked="Nav_Checked"
-                             Content="{Binding [NavPrograms], Source={x:Static s:Loc.Instance}}"/>
-                <RadioButton x:Name="NavStore" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE719;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavStore], Source={x:Static s:Loc.Instance}}"/>
-                <RadioButton x:Name="NavProcesses" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE9D9;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavProcesses], Source={x:Static s:Loc.Instance}}"/>
-                <RadioButton x:Name="NavCleanup" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE74C;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavCleanup], Source={x:Static s:Loc.Instance}}"/>
-                <RadioButton x:Name="NavTrace" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE7C4;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavTrace], Source={x:Static s:Loc.Instance}}"/>
-                <RadioButton x:Name="NavBackups" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE81C;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavBackups], Source={x:Static s:Loc.Instance}}"/>
-                <Border Width="1" Height="28" Background="#2E3A3B" Margin="6,0" VerticalAlignment="Center"/>
-                <RadioButton x:Name="NavSettings" Style="{StaticResource DockItem}" GroupName="nav" Tag="&#xE713;"
-                             Checked="Nav_Checked"
-                             Content="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}"/>
-            </StackPanel>
-        </Border>
     </Grid>
 </Window>

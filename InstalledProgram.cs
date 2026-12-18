@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Windows.Media;
 using Microsoft.Win32;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Models;
+namespace UpRoot.Models;
 
 /// <summary>A program read from the registry "Uninstall" keys.</summary>
 public class InstalledProgram : INotifyPropertyChanged

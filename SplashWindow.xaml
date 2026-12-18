@@ -1,10 +1,10 @@
-<Window x:Class="Rasura.Views.SplashWindow"
+<Window x:Class="UpRoot.Views.SplashWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Width="480" Height="460" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="CenterScreen">
     <!-- Opening animation: the neon bin opens its lid, apps and folders are tossed in,
-         the bin fills up (= the logo), then "Rasura" and "Created by Samir" appear. Click to skip. -->
+         the bin fills up (= the logo), then "UpRoot" and "Created by Samir" appear. Click to skip. -->
     <Border x:Name="Root" CornerRadius="28" BorderBrush="#1F3330" BorderThickness="1" Opacity="0">
         <Border.Background>
             <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.75" RadiusY="0.75">
@@ -115,7 +115,7 @@
             </Canvas>
 
             <!-- ── Name ── -->
-            <TextBlock x:Name="NameText" Grid.Row="1" Text="Rasura" FontFamily="Segoe UI" FontSize="34"
+            <TextBlock x:Name="NameText" Grid.Row="1" Text="UpRoot" FontFamily="Segoe UI" FontSize="34"
                        FontWeight="SemiBold" Foreground="#EAF7F2" HorizontalAlignment="Center" Opacity="0">
                 <TextBlock.RenderTransform>
                     <TranslateTransform x:Name="NameShift" Y="8"/>

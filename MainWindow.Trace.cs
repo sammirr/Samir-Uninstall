@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>
 /// Traced install page:

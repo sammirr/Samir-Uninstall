@@ -6,16 +6,16 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Path = System.Windows.Shapes.Path;
 using System.Windows.Threading;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>
 /// Opening animation ("Arc toss"):
 ///   1. the neon bin pops in, closed;
 ///   2. the lid swings open;
 ///   3. apps, folders and files are tossed in from both sides — the lid flaps and the bin squashes on each one;
-///   4. the bin fills up (its final look is the logo), "Rasura" fades in and "Samir" is written like a signature.
+///   4. the bin fills up (its final look is the logo), "UpRoot" fades in and "Samir" is written like a signature.
 /// Click anywhere to skip.
 /// </summary>
 public partial class SplashWindow : Window

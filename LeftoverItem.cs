@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Models;
+namespace UpRoot.Models;
 
 public enum LeftoverKind
 {

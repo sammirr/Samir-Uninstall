@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Native process calls: suspend / resume and command line.</summary>
 public static class NativeProcess

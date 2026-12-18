@@ -3,9 +3,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>One row in the process manager (updated in place every refresh).</summary>
 public class ProcessRow : INotifyPropertyChanged

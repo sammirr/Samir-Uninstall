@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// Reads Windows Installer (MSI) registration data. For MSI products Windows records the

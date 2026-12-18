@@ -1,6 +1,6 @@
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// One uninstall = fingerprint BEFORE the uninstaller + scan AFTER it.

@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Runtime.InteropServices;
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Runs the program's own uninstaller and waits for it to finish.</summary>
 public static class UninstallRunner

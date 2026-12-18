@@ -1,11 +1,11 @@
-# Rasura build script.
+# UpRoot build script.
 # Called by the GitHub workflow. All build logic lives here, so the workflow itself never needs to change.
-# Output: out/Rasura-Setup-<version>.exe  (the only deliverable)
+# Output: out/UpRoot-Setup-<version>.exe  (the only deliverable)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 # 0) Sanity checks with clear messages (instead of a cryptic error later)
-$required = @('Rasura.csproj', 'setup.iss', 'app_version.txt', 'app.ico', 'logo.png', 'app.manifest',
+$required = @('UpRoot.csproj', 'setup.iss', 'app_version.txt', 'app.ico', 'logo.png', 'app.manifest',
               'snd_click.wav', 'snd_open.wav', 'snd_done.wav', 'App.xaml', 'MainWindow.xaml', 'SplashWindow.xaml')
 $missing = $required | Where-Object { -not (Test-Path $_) }
 if ($missing) {
@@ -16,7 +16,7 @@ if ($missing) {
 # and every *.cs / *.xaml in the root is compiled - so remove them from this build.
 $obsolete = @('SettingsWindow.xaml', 'SettingsWindow.xaml.cs')   # settings window of 1.0 - 1.2 (now a page)
 Get-ChildItem -File | Where-Object {
-    ($obsolete -contains $_.Name) -or ($_.Extension -eq '.csproj' -and $_.Name -ne 'Rasura.csproj')
+    ($obsolete -contains $_.Name) -or ($_.Extension -eq '.csproj' -and $_.Name -ne 'UpRoot.csproj')
 } | ForEach-Object {
     Write-Host "Ignoring old file: $($_.Name)"
     Remove-Item $_.FullName -Force
@@ -24,11 +24,11 @@ Get-ChildItem -File | Where-Object {
 
 $version = (Get-Content app_version.txt -TotalCount 1).Trim()
 if ($version -notmatch '^\d+\.\d+(\.\d+)?$') { throw "app_version.txt must contain a version like 1.8 (found '$version')" }
-Write-Host "Building Rasura $version"
+Write-Host "Building UpRoot $version"
 
 # 1) Single-file exe
-$repo = $env:GITHUB_REPOSITORY   # e.g. "owner/Rasura" - used by the in-app updater
-dotnet publish Rasura.csproj --nologo -c Release -r win-x64 -o publish -p:Version=$version -p:UpdateRepo=$repo
+$repo = $env:GITHUB_REPOSITORY   # e.g. "owner/UpRoot" - used by the in-app updater
+dotnet publish UpRoot.csproj --nologo -c Release -r win-x64 -o publish -p:Version=$version -p:UpdateRepo=$repo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # 2) Inno Setup compiler (install it if the runner doesn't have it)

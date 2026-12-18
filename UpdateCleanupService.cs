@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// Windows Update leftovers, cleaned only with Windows' own mechanisms:

@@ -1,7 +1,7 @@
 using Microsoft.Win32;
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>Reads installed programs from the registry.</summary>
 public static class ProgramScanner

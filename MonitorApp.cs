@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// "--monitor" mode: no window, a tray icon and the <see cref="InstallMonitor"/>.

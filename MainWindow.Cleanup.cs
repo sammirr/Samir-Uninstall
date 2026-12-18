@@ -1,7 +1,7 @@
 using System.Windows;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Cleanup page: old drivers in the driver store + Windows Update caches.</summary>
 public partial class MainWindow

@@ -1,10 +1,10 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
-using Rasura.Services;
-using Rasura.Views;
+using UpRoot.Services;
+using UpRoot.Views;
 
-namespace Rasura;
+namespace UpRoot;
 
 public partial class App : Application
 {
@@ -96,7 +96,7 @@ public partial class App : Application
         string logPath = "";
         try
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rasura");
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UpRoot");
             Directory.CreateDirectory(dir);
             logPath = Path.Combine(dir, "crash.log");
             File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}{Environment.NewLine}");

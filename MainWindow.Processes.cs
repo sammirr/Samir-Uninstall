@@ -5,10 +5,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
-using Rasura.Models;
-using Rasura.Services;
+using UpRoot.Models;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Process manager page: live CPU / memory, end process, open location, uninstall the owning program.</summary>
 public partial class MainWindow

@@ -2,92 +2,111 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
-/// One-time move from the old product name "Samir Uninstaller" (versions 1.0 - 1.6) to "Rasura".
-/// Keeps the user's settings, backups and traced installs, and stops the old background monitor.
+/// Moving up from the earlier product names:
+///   "Samir Uninstaller" (1.0 - 1.6) and "Rasura" (1.7 - 1.8).
+/// Keeps the user's settings, backups and traced installs, and stops the old background monitors.
 /// Every step is best-effort and safe to run again on every start.
 /// </summary>
 public static class LegacyMigration
 {
-    public const string OldFolderName = "SamirUninstaller";
-    public const string OldTaskName = "Samir Uninstaller Monitor";
-    public const string OldStopEvent = @"Global\SamirUninstaller.MonitorStop";
-    public const string OldExeName = "SamirUninstaller";
+    /// <summary>One earlier name: data folder name, logon task, monitor stop event and exe name.</summary>
+    public sealed record OldName(string Folder, string TaskName, string StopEvent, string ExeName);
 
-    public static string OldDataRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), OldFolderName);
+    /// <summary>Newest first: when both exist, the newer data wins.</summary>
+    public static readonly OldName[] OldNames =
+    {
+        new("Rasura", "Rasura Monitor", @"Global\Rasura.MonitorStop", "Rasura"),
+        new("SamirUninstaller", "Samir Uninstaller Monitor", @"Global\SamirUninstaller.MonitorStop", "SamirUninstaller"),
+    };
 
-    private static string OldSettingsFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), OldFolderName, "settings.json");
+    /// <summary>%ProgramData%\&lt;old name&gt; of every earlier name (backups, traces, logs).</summary>
+    public static IReadOnlyList<string> OldDataRoots { get; } = OldNames
+        .Select(n => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), n.Folder))
+        .ToList();
 
-    private static string NewSettingsFile => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rasura", "settings.json");
+    /// <summary>Folder names of every earlier name (for %LocalAppData% exclusions).</summary>
+    public static IEnumerable<string> OldFolderNames => OldNames.Select(n => n.Folder);
+
+    private static string SettingsFile(string folder) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), folder, "settings.json");
 
     /// <summary>Fast part (file moves). Must run before the settings are read for the first time.</summary>
     public static void MigrateData()
     {
-        // 1) Settings (per user)
+        // 1) Settings (per user): take the newest old one that exists
         try
         {
-            if (File.Exists(OldSettingsFile) && !File.Exists(NewSettingsFile))
+            var target = SettingsFile("UpRoot");
+            if (!File.Exists(target))
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(NewSettingsFile)!);
-                File.Copy(OldSettingsFile, NewSettingsFile);
+                var source = OldNames.Select(n => SettingsFile(n.Folder)).FirstOrDefault(File.Exists);
+                if (source != null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(source, target);
+                }
             }
         }
         catch { }
 
         // 2) Backups and traced installs (machine-wide). Logs stay where they are.
-        foreach (var sub in new[] { "Backups", "Traces" })
+        foreach (var oldRoot in OldDataRoots)
         {
-            try { MoveFolderContents(Path.Combine(OldDataRoot, sub), Path.Combine(Logger.DataRoot, sub)); }
-            catch (Exception ex) { Logger.Error($"Migrate {sub}: {ex.Message}"); }
+            foreach (var sub in new[] { "Backups", "Traces" })
+            {
+                try { MoveFolderContents(Path.Combine(oldRoot, sub), Path.Combine(Logger.DataRoot, sub)); }
+                catch (Exception ex) { Logger.Error($"Migrate {oldRoot}\\{sub}: {ex.Message}"); }
+            }
         }
     }
 
-    /// <summary>Slow part: stops the old monitor and removes its logon task. Run off the UI thread.</summary>
+    /// <summary>Slow part: stops the old monitors and removes their logon tasks. Run off the UI thread.</summary>
     public static void RetireOldMonitor()
     {
-        // Ask the old monitor to exit cleanly (it waits on this event)
-        try
+        foreach (var old in OldNames)
         {
-            if (EventWaitHandle.TryOpenExisting(OldStopEvent, out var ev))
+            // Ask the old monitor to exit cleanly (it waits on this event)
+            try
             {
-                using (ev) ev.Set();
-            }
-        }
-        catch { }
-
-        // Remove the old logon task (only if it is there)
-        try
-        {
-            var (code, _) = PowerShellRunner.RunProgram("schtasks.exe", $"/Query /TN \"{OldTaskName}\"", 15_000);
-            if (code == 0)
-            {
-                PowerShellRunner.RunProgram("schtasks.exe", $"/Delete /TN \"{OldTaskName}\" /F", 15_000);
-                Logger.Info("Removed the old monitor task: " + OldTaskName);
-            }
-        }
-        catch { }
-
-        // Anything of the old name that is still running (e.g. the monitor of an old portable copy)
-        try
-        {
-            foreach (var p in Process.GetProcessesByName(OldExeName))
-            {
-                using (p)
+                if (EventWaitHandle.TryOpenExisting(old.StopEvent, out var ev))
                 {
-                    try
-                    {
-                        if (p.Id != Environment.ProcessId && !p.WaitForExit(3000)) p.Kill();
-                    }
-                    catch { }
+                    using (ev) ev.Set();
                 }
             }
+            catch { }
+
+            // Remove the old logon task (only if it is there)
+            try
+            {
+                var (code, _) = PowerShellRunner.RunProgram("schtasks.exe", $"/Query /TN \"{old.TaskName}\"", 15_000);
+                if (code == 0)
+                {
+                    PowerShellRunner.RunProgram("schtasks.exe", $"/Delete /TN \"{old.TaskName}\" /F", 15_000);
+                    Logger.Info("Removed the old monitor task: " + old.TaskName);
+                }
+            }
+            catch { }
+
+            // Anything of the old name that is still running (e.g. the monitor of an old portable copy)
+            try
+            {
+                foreach (var p in Process.GetProcessesByName(old.ExeName))
+                {
+                    using (p)
+                    {
+                        try
+                        {
+                            if (p.Id != Environment.ProcessId && !p.WaitForExit(3000)) p.Kill();
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
         }
-        catch { }
     }
 
     /// <summary>Moves every entry of "from" into "to"; entries that already exist in "to" are left alone.</summary>

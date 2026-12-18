@@ -2,7 +2,7 @@ using System.IO;
 using System.Xml.Linq;
 using Microsoft.Win32;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public enum StartupKind { RunKey, StartupFolder, Task, Service }
 

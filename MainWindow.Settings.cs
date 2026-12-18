@@ -1,7 +1,7 @@
 using System.Windows;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Settings page: language, sound effects, updates, about.</summary>
 public partial class MainWindow
@@ -28,7 +28,7 @@ public partial class MainWindow
     {
         CurrentVersionText.Text = Loc.F("UpdCurrent", UpdateService.CurrentVersionText);
         SourceText.Text = UpdateService.Repo is { } repo ? Loc.F("UpdSource", repo) : Loc.T("UpdNoRepo");
-        AboutVersionText.Text = "Rasura " + UpdateService.CurrentVersionText;
+        AboutVersionText.Text = "UpRoot " + UpdateService.CurrentVersionText;
         if (_update != null) ShowUpdate(_update);
     }
 

@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>One item recorded during a traced installation.</summary>
 public class TraceItem
@@ -92,7 +92,7 @@ public static class TraceService
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-        string[] list =
+        var list = new List<string>
         {
             Path.GetTempPath(),
             Path.Combine(local, "Temp"),
@@ -108,15 +108,15 @@ public static class TraceService
             Path.Combine(local, "D3DSCache"),
             Path.Combine(local, "NVIDIA", "DXCache"),
             Path.Combine(local, "NVIDIA", "GLCache"),
-            Path.Combine(local, "Rasura"),
-            Path.Combine(local, LegacyMigration.OldFolderName),
-            LegacyMigration.OldDataRoot,
+            Path.Combine(local, "UpRoot"),
             Path.Combine(common, "Microsoft", "Windows Defender"),
             Path.Combine(common, "Microsoft", "Windows", "WER"),
             Path.Combine(common, "Microsoft", "Diagnosis"),
             Path.Combine(common, "Microsoft", "Search"),
             Logger.DataRoot
         };
+        list.AddRange(LegacyMigration.OldFolderNames.Select(n => Path.Combine(local, n)));
+        list.AddRange(LegacyMigration.OldDataRoots);
         return list.Where(p => !string.IsNullOrEmpty(p)).Select(SafetyGuard.Norm).ToList();
     }
 

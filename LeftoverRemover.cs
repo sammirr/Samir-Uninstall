@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.VisualBasic.FileIO;
-using Rasura.Models;
+using UpRoot.Models;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public class RemoveResult
 {
@@ -218,7 +218,7 @@ public static class LeftoverRemover
     {
         var desc = description.Replace("'", "");
         var code = RunHidden("powershell.exe",
-            $"-NoProfile -ExecutionPolicy Bypass -Command \"Checkpoint-Computer -Description 'Rasura: {desc}' -RestorePointType APPLICATION_UNINSTALL\"",
+            $"-NoProfile -ExecutionPolicy Bypass -Command \"Checkpoint-Computer -Description 'UpRoot: {desc}' -RestorePointType APPLICATION_UNINSTALL\"",
             timeoutMs: 180_000);
         Logger.Info($"Restore point: {(code == 0 ? "created" : "not created")} ({description})");
         return code == 0;

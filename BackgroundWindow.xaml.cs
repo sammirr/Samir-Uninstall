@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Results of the background analysis: end, turn off autostart, or remove deeply.</summary>
 public partial class BackgroundWindow : Window

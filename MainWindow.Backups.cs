@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Windows;
-using Rasura.Services;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>Backups page: list, restore registry, open folder, delete.</summary>
 public partial class MainWindow

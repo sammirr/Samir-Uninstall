@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// Registry paths are stored as full text, e.g. "HKLM\SOFTWARE\WOW6432Node\X".

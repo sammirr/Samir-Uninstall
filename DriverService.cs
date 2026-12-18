@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 public enum DriverStatus { Current, InUse, Old, Skipped }
 

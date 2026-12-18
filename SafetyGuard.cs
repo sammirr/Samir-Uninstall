@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
 /// <summary>
 /// Paths and keys that must never be deleted. The scanner never lists them,
@@ -18,8 +18,8 @@ public static class SafetyGuard
         "Temp", "Programs", "Startup", "Desktop", "Documents", "Downloads", "Microsoft.NET",
         "dotnet", "WindowsApps", "Installer", "Package Cache", "Google", "Mozilla",
         "Apple", "Adobe", "NVIDIA", "NVIDIA Corporation", "AMD", "Realtek", "Steam",
-        "Python", "Java", "Oracle", "Samsung", "ODBC", "Khronos", "Wow64", "Rasura",
-        "SamirUninstaller", "Samir Uninstaller", "Program Files", "Program Files (x86)", "ProgramData", "AppData",
+        "Python", "Java", "Oracle", "Samsung", "ODBC", "Khronos", "Wow64",
+        "Rasura", "SamirUninstaller", "Samir Uninstaller", "Program Files", "Program Files (x86)", "ProgramData", "AppData",
         "Local", "LocalLow", "Roaming", "Users", "Public", "System32", "SysWOW64", "drivers"
     };
 
@@ -149,10 +149,16 @@ public static class SafetyGuard
         set.Add(Norm(Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } r ? r : @"C:\"));
         set.Add(Norm(@"C:\Users"));
         set.Add(Norm(Logger.DataRoot));
-        set.Add(Norm(LegacyMigration.OldDataRoot));   // data of the old "Samir Uninstaller" name
+        foreach (var old in LegacyMigration.OldDataRoots) set.Add(Norm(old));   // data of earlier names
         set.Remove("");
         return set;
     }
+
+    private static readonly string[] OwnUserFolders =
+    {
+        Norm(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UpRoot")),
+        Norm(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UpRoot")),
+    };
 
     public static string Norm(string path) =>
         string.IsNullOrWhiteSpace(path)
@@ -183,9 +189,14 @@ public static class SafetyGuard
 
         // Never touch our own data (backups, traces, logs)
         if (IsSameOrInside(full, Norm(Logger.DataRoot))) return false;
-        if (IsSameOrInside(full, Norm(LegacyMigration.OldDataRoot))) return false;
+        foreach (var old in LegacyMigration.OldDataRoots)
+            if (IsSameOrInside(full, Norm(old))) return false;
+        // Our per-user folders (settings, sounds, crash log). Matched by full path, not by name,
+        // so another program that happens to be called "Uproot" can still be cleaned up.
+        foreach (var own in OwnUserFolders)
+            if (IsSameOrInside(full, own)) return false;
 
-        // Never touch the running Rasura itself
+        // Never touch the running UpRoot itself
         var self = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(self))
         {

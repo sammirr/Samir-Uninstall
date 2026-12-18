@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using Rasura.Models;
-using Rasura.Services;
+using UpRoot.Models;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 public partial class LeftoversWindow : Window
 {

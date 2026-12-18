@@ -1,12 +1,12 @@
 using System.IO;
 
-namespace Rasura.Services;
+namespace UpRoot.Services;
 
-/// <summary>Writes all operations to %ProgramData%\Rasura\Logs.</summary>
+/// <summary>Writes all operations to %ProgramData%\UpRoot\Logs.</summary>
 public static class Logger
 {
     public static string DataRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Rasura");
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "UpRoot");
 
     private static readonly string LogDir = Path.Combine(DataRoot, "Logs");
     private static readonly object Lock = new();

@@ -4,10 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
-using Rasura.Models;
-using Rasura.Services;
+using UpRoot.Models;
+using UpRoot.Services;
 
-namespace Rasura.Views;
+namespace UpRoot.Views;
 
 /// <summary>
 /// Main window: sidebar navigation + Programs page.
@@ -192,7 +192,7 @@ public partial class MainWindow : Window
     {
         if (_busy || targets.Count == 0) return;
 
-        // Rasura can't remove itself while running
+        // UpRoot can't remove itself while running
         var self = targets.Where(p => CriticalGuard.Check(p) == CriticalLevel.Self).ToList();
         if (self.Count > 0)
         {
