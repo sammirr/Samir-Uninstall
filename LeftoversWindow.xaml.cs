@@ -58,6 +58,7 @@ public partial class LeftoversWindow : Window
         var progress = new Progress<string>(t => StatusText.Text = t);
         var result = await Task.Run(() => LeftoverRemover.Remove(_program.Name, selected, progress));
         IsEnabled = true;
+        SoundService.Play(SoundKind.Done);
 
         foreach (var item in selected) _items.Remove(item);
         LeftoverGrid.Items.Refresh();

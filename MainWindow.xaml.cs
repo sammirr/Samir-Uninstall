@@ -6,6 +6,7 @@ using SamirUninstaller.Services;
 
 namespace SamirUninstaller.Views;
 
+/// <summary>Main window: sidebar navigation + Programs page. Settings and Backups are in partial files.</summary>
 public partial class MainWindow : Window
 {
     private List<InstalledProgram> _all = new();
@@ -20,12 +21,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = v == null ? "" : $"v{v.Major}.{v.Minor}";
-
-        LanguageBox.ItemsSource = Loc.Languages.Select(l => new LangItem(l.Code, l.Name)).ToList();
-        LanguageBox.SelectedItem = ((List<LangItem>)LanguageBox.ItemsSource)
-            .First(l => l.Code == Loc.Instance.Language);
+        SidebarVersion.Text = "v" + UpdateService.CurrentVersionText;
+        InitSettingsPage();
 
         Loc.Instance.LanguageChanged += OnLanguageChanged;
         Loaded += async (_, _) =>
@@ -36,51 +33,30 @@ public partial class MainWindow : Window
         Status("Ready");
     }
 
-    private record LangItem(string Code, string Name);
-
     private InstalledProgram? Selected => ProgramsGrid.SelectedItem as InstalledProgram;
 
-    // ───────────── Language ─────────────
+    // ───────────── Navigation ─────────────
 
-    private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (LanguageBox.SelectedItem is LangItem item)
-            Loc.Instance.SetLanguage(item.Code);
+        if (ProgramsPage == null || BackupsPage == null || SettingsPage == null) return; // during InitializeComponent
+
+        ProgramsPage.Visibility = NavPrograms.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        BackupsPage.Visibility = NavBackups.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        if (NavBackups.IsChecked == true) LoadBackups();
     }
+
+    private void ShowPage(RadioButton nav) => nav.IsChecked = true;
 
     private void OnLanguageChanged()
     {
-        ApplyFilter();               // re-translates the counter
-        ProgramsGrid.Items.Refresh(); // re-translates the "Scope" column
+        ApplyFilter();                // counter
+        ProgramsGrid.Items.Refresh(); // "Scope" column
         RenderStatus();
-    }
-
-    // ───────────── Settings / updates ─────────────
-
-    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings(null);
-
-    private void OpenSettings(UpdateInfo? knownUpdate)
-    {
-        new SettingsWindow(knownUpdate) { Owner = this }.ShowDialog();
-    }
-
-    /// <summary>Quietly checks GitHub for a newer version at startup.</summary>
-    private async Task AutoCheckForUpdateAsync()
-    {
-        if (!AppSettings.Load().AutoCheckUpdates || UpdateService.Repo == null) return;
-
-        UpdateInfo? info;
-        try { info = await UpdateService.CheckAsync(); }
-        catch { return; } // no internet etc. — stay silent
-
-        if (info == null || _busy) return;
-
-        StatusRaw(Loc.F("UpdAvailable", info.VersionText));
-        var answer = MessageBox.Show(this,
-            Loc.F("UpdPrompt", info.VersionText, UpdateService.CurrentVersionText),
-            Loc.T("UpdPromptTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information);
-
-        if (answer == MessageBoxResult.Yes) OpenSettings(info);
+        RefreshSettingsTexts();
+        LoadBackups();
     }
 
     // ───────────── Program list ─────────────
@@ -207,6 +183,7 @@ public partial class MainWindow : Window
 
         if (leftovers.Count == 0)
         {
+            SoundService.Play(SoundKind.Done);
             MessageBox.Show(this, Loc.T("NoLeftovers"), Loc.T("ResultTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -263,7 +240,5 @@ public partial class MainWindow : Window
         UninstallButton.IsEnabled = hasSel && !_busy;
         ScanOnlyButton.IsEnabled = hasSel && !_busy;
         RefreshButton.IsEnabled = !_busy;
-        SettingsButton.IsEnabled = !_busy;
-        LanguageBox.IsEnabled = !_busy;
     }
 }

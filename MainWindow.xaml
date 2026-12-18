@@ -3,94 +3,234 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:s="clr-namespace:SamirUninstaller.Services"
         Title="{Binding [AppTitle], Source={x:Static s:Loc.Instance}}"
-        Height="720" Width="1180" MinWidth="820" MinHeight="480"
+        Icon="pack://application:,,,/app.ico"
+        Height="740" Width="1240" MinWidth="900" MinHeight="500"
         WindowStartupLocation="CenterScreen" Style="{StaticResource DarkWindow}">
-    <Grid Margin="16">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <!-- Header + language selector -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Top">
-                <TextBlock Text="{Binding [Language], Source={x:Static s:Loc.Instance}}"
-                           Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <ComboBox x:Name="LanguageBox" Width="150" DisplayMemberPath="Name"
-                          SelectionChanged="LanguageBox_SelectionChanged"/>
-            </StackPanel>
-            <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding [AppTitle], Source={x:Static s:Loc.Instance}}" FontSize="22" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="VersionText" FontSize="13" Foreground="{StaticResource MutedBrush}"
-                               VerticalAlignment="Bottom" Margin="8,0,0,4"/>
+        <!-- ═════════ Sidebar ═════════ -->
+        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,18,14,14">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,26">
+                    <Image Source="pack://application:,,,/logo.png" Width="38" Height="38"/>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Samir" FontSize="15" FontWeight="SemiBold" Foreground="#EEEDFE"/>
+                        <TextBlock Text="Uninstaller" FontSize="12" Foreground="{StaticResource BrandBrush}"/>
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock x:Name="CountText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
-            </StackPanel>
-        </DockPanel>
 
-        <!-- Toolbar -->
-        <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <Button x:Name="SettingsButton" Click="Settings_Click"
-                        Content="{Binding [Settings], Source={x:Static s:Loc.Instance}}"/>
-                <Button x:Name="RefreshButton" Click="Refresh_Click"
-                        Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
-                <Button x:Name="ScanOnlyButton" Click="ScanOnly_Click"
-                        Content="{Binding [ScanOnly], Source={x:Static s:Loc.Instance}}"
-                        ToolTip="{Binding [ScanOnlyTip], Source={x:Static s:Loc.Instance}}"/>
-                <Button x:Name="UninstallButton" Style="{StaticResource DangerButton}" Click="Uninstall_Click" Margin="0"
-                        Content="{Binding [Uninstall], Source={x:Static s:Loc.Instance}}"/>
-            </StackPanel>
-            <Grid Margin="0,0,12,0">
-                <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged"
-                         ToolTip="{Binding [SearchTip], Source={x:Static s:Loc.Instance}}"/>
-                <TextBlock x:Name="SearchPlaceholder" IsHitTestVisible="False" Margin="11,0,0,0"
-                           VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
-                           Text="{Binding [SearchPlaceholder], Source={x:Static s:Loc.Instance}}"/>
-            </Grid>
-        </DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" x:Name="SidebarVersion" Foreground="{StaticResource MutedBrush}"
+                           FontSize="12" Margin="6,0,0,0"/>
 
-        <!-- Program list -->
-        <DataGrid Grid.Row="2" x:Name="ProgramsGrid" IsReadOnly="True"
-                  MouseDoubleClick="ProgramsGrid_MouseDoubleClick"
-                  SelectionChanged="ProgramsGrid_SelectionChanged">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Width="3*" SortMemberPath="Name"
-                                        Header="{Binding [ColProgram], Source={x:Static s:Loc.Instance}}">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,8,0"/>
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Binding="{Binding SizeText}" Width="90" SortMemberPath="EstimatedSizeKb"
-                                    Header="{Binding [ColSize], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Version}" Width="120"
-                                    Header="{Binding [ColVersion], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Architecture}" Width="65"
-                                    Header="{Binding [ColType], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding InstallDateText}" Width="100" SortMemberPath="InstallDate"
-                                    Header="{Binding [ColDate], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Publisher}" Width="2*"
-                                    Header="{Binding [ColPublisher], Source={x:Static s:Loc.Instance}}"/>
-                <DataGridTextColumn Binding="{Binding Scope}" Width="95"
-                                    Header="{Binding [ColScope], Source={x:Static s:Loc.Instance}}"/>
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <!-- Status bar -->
-        <Border Grid.Row="3" Margin="0,10,0,0" Padding="10,8" CornerRadius="6" Background="{StaticResource PanelBrush}">
-            <DockPanel>
-                <CheckBox x:Name="RestorePointCheck" DockPanel.Dock="Right" IsChecked="True"
-                          Content="{Binding [RestorePoint], Source={x:Static s:Loc.Instance}}"/>
-                <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                <StackPanel>
+                    <RadioButton x:Name="NavPrograms" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE71D;"
+                                 IsChecked="True" Checked="Nav_Checked"
+                                 Content="{Binding [NavPrograms], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavBackups" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE81C;"
+                                 Checked="Nav_Checked"
+                                 Content="{Binding [NavBackups], Source={x:Static s:Loc.Instance}}"/>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" GroupName="nav" Tag="&#xE713;"
+                                 Checked="Nav_Checked"
+                                 Content="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}"/>
+                </StackPanel>
             </DockPanel>
         </Border>
+
+        <!-- ═════════ Pages ═════════ -->
+        <Grid Grid.Column="1" Margin="20,18,20,16">
+
+            <!-- ───── Programs page ───── -->
+            <Grid x:Name="ProgramsPage">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{Binding [NavPrograms], Source={x:Static s:Loc.Instance}}" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="CountText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button x:Name="RefreshButton" Click="Refresh_Click"
+                                Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
+                        <Button x:Name="ScanOnlyButton" Click="ScanOnly_Click"
+                                Content="{Binding [ScanOnly], Source={x:Static s:Loc.Instance}}"
+                                ToolTip="{Binding [ScanOnlyTip], Source={x:Static s:Loc.Instance}}"/>
+                        <Button x:Name="UninstallButton" Style="{StaticResource DangerButton}" Click="Uninstall_Click" Margin="0"
+                                Content="{Binding [Uninstall], Source={x:Static s:Loc.Instance}}"/>
+                    </StackPanel>
+                    <Grid Margin="0,0,12,0">
+                        <TextBox x:Name="SearchBox" TextChanged="SearchBox_TextChanged"
+                                 ToolTip="{Binding [SearchTip], Source={x:Static s:Loc.Instance}}"/>
+                        <TextBlock x:Name="SearchPlaceholder" IsHitTestVisible="False" Margin="11,0,0,0"
+                                   VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"
+                                   Text="{Binding [SearchPlaceholder], Source={x:Static s:Loc.Instance}}"/>
+                    </Grid>
+                </DockPanel>
+
+                <DataGrid Grid.Row="2" x:Name="ProgramsGrid" IsReadOnly="True"
+                          MouseDoubleClick="ProgramsGrid_MouseDoubleClick"
+                          SelectionChanged="ProgramsGrid_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="3*" SortMemberPath="Name"
+                                                Header="{Binding [ColProgram], Source={x:Static s:Loc.Instance}}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Binding="{Binding SizeText}" Width="90" SortMemberPath="EstimatedSizeKb"
+                                            Header="{Binding [ColSize], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Version}" Width="120"
+                                            Header="{Binding [ColVersion], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Architecture}" Width="65"
+                                            Header="{Binding [ColType], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding InstallDateText}" Width="100" SortMemberPath="InstallDate"
+                                            Header="{Binding [ColDate], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Publisher}" Width="2*"
+                                            Header="{Binding [ColPublisher], Source={x:Static s:Loc.Instance}}"/>
+                        <DataGridTextColumn Binding="{Binding Scope}" Width="95"
+                                            Header="{Binding [ColScope], Source={x:Static s:Loc.Instance}}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <Border Grid.Row="3" Margin="0,10,0,0" Padding="10,8" CornerRadius="6" Background="{StaticResource PanelBrush}">
+                    <DockPanel>
+                        <CheckBox x:Name="RestorePointCheck" DockPanel.Dock="Right" IsChecked="True"
+                                  Content="{Binding [RestorePoint], Source={x:Static s:Loc.Instance}}"/>
+                        <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ───── Backups page ───── -->
+            <Grid x:Name="BackupsPage" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                    <TextBlock Text="{Binding [NavBackups], Source={x:Static s:Loc.Instance}}" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Text="{Binding [BkHint], Source={x:Static s:Loc.Instance}}"/>
+                </StackPanel>
+
+                <DockPanel Grid.Row="1" Margin="0,0,0,10">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Click="BackupOpen_Click" Content="{Binding [BkOpen], Source={x:Static s:Loc.Instance}}"/>
+                        <Button Click="BackupRestore_Click" Style="{StaticResource AccentButton}"
+                                Content="{Binding [BkRestore], Source={x:Static s:Loc.Instance}}"/>
+                        <Button Click="BackupDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
+                                Content="{Binding [BkDelete], Source={x:Static s:Loc.Instance}}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="BackupCountText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+
+                <Grid Grid.Row="2">
+                    <DataGrid x:Name="BackupsGrid" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Binding="{Binding DateText}" Width="150" SortMemberPath="Date"
+                                                Header="{Binding [BkColDate], Source={x:Static s:Loc.Instance}}"/>
+                            <DataGridTextColumn Binding="{Binding ProgramName}" Width="*"
+                                                Header="{Binding [BkColProgram], Source={x:Static s:Loc.Instance}}"/>
+                            <DataGridTextColumn Binding="{Binding ItemCount}" Width="130"
+                                                Header="{Binding [BkColItems], Source={x:Static s:Loc.Instance}}"/>
+                            <DataGridTextColumn Binding="{Binding RegistryFileCount}" Width="130"
+                                                Header="{Binding [BkColReg], Source={x:Static s:Loc.Instance}}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="BackupEmptyText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{StaticResource MutedBrush}" FontSize="15" IsHitTestVisible="False"
+                               Text="{Binding [BkEmpty], Source={x:Static s:Loc.Instance}}"/>
+                </Grid>
+            </Grid>
+
+            <!-- ───── Settings page ───── -->
+            <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}" FontSize="22"
+                               FontWeight="SemiBold" Margin="0,0,0,16"/>
+
+                    <!-- Language -->
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding [LanguageTitle], Source={x:Static s:Loc.Instance}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <RadioButton x:Name="LangEn" GroupName="lang" Content="English" Checked="Lang_Checked"/>
+                            <RadioButton x:Name="LangAz" GroupName="lang" Content="Azərbaycanca" Checked="Lang_Checked"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Sound -->
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding [SoundTitle], Source={x:Static s:Loc.Instance}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="SoundCheck" Checked="Sound_Changed" Unchecked="Sound_Changed"
+                                      Content="{Binding [SoundEnable], Source={x:Static s:Loc.Instance}}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Updates -->
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="{Binding [UpdTitle], Source={x:Static s:Loc.Instance}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <TextBlock x:Name="CurrentVersionText"/>
+                            <TextBlock x:Name="SourceText" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,12"/>
+                            <CheckBox x:Name="AutoCheckBox" Margin="0,0,0,14"
+                                      Content="{Binding [UpdAuto], Source={x:Static s:Loc.Instance}}"
+                                      Checked="AutoCheckBox_Changed" Unchecked="AutoCheckBox_Changed"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="CheckButton" Click="Check_Click" Style="{StaticResource AccentButton}"
+                                        Content="{Binding [UpdCheck], Source={x:Static s:Loc.Instance}}"/>
+                                <Button x:Name="InstallButton" Click="Install_Click" Visibility="Collapsed"
+                                        Style="{StaticResource AccentButton}" Background="{StaticResource SuccessBrush}"
+                                        BorderBrush="{StaticResource SuccessBrush}"
+                                        Content="{Binding [UpdInstall], Source={x:Static s:Loc.Instance}}"/>
+                            </StackPanel>
+                            <ProgressBar x:Name="DownloadProgress" Height="6" Margin="0,12,0,0" Visibility="Collapsed"
+                                         Minimum="0" Maximum="100" Foreground="{StaticResource SuccessBrush}"
+                                         Background="{StaticResource RowBrush}" BorderThickness="0"/>
+                            <TextBlock x:Name="UpdateStatusText" Margin="0,10,0,0" TextWrapping="Wrap"
+                                       Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock x:Name="NotesText" Margin="0,8,0,0" TextWrapping="Wrap" MaxHeight="160"
+                                       Foreground="{StaticResource MutedBrush}" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- About -->
+                    <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="16">
+                        <DockPanel>
+                            <Image Source="pack://application:,,,/logo.png" Width="56" Height="56" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="AboutVersionText" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="{Binding [AboutText], Source={x:Static s:Loc.Instance}}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </Window>

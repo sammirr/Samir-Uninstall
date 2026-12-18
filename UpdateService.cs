@@ -65,15 +65,15 @@ public static class UpdateService
 
         if (latest <= CurrentVersion) return null;
 
+        // Prefer the Setup exe; fall back to any exe
         string? url = null;
         foreach (var asset in root.GetProperty("assets").EnumerateArray())
         {
             var name = asset.GetProperty("name").GetString() ?? "";
-            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-            {
-                url = asset.GetProperty("browser_download_url").GetString();
-                break;
-            }
+            if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+            var u = asset.GetProperty("browser_download_url").GetString();
+            if (name.Contains("Setup", StringComparison.OrdinalIgnoreCase)) { url = u; break; }
+            url ??= u;
         }
         if (url == null) throw new InvalidOperationException(Loc.T("UpdNoExe"));
 
@@ -119,7 +119,19 @@ public static class UpdateService
                 throw new InvalidOperationException(Loc.T("UpdBadFile"));
         }
 
-        // 3) Swap: a running exe can be renamed (but not overwritten) on Windows
+        // 3a) Setup exe: run it silently — it closes this app, installs and restarts it
+        if (info.DownloadUrl.Contains("Setup", StringComparison.OrdinalIgnoreCase))
+        {
+            Logger.Info($"Running setup {CurrentVersionText} → {info.VersionText}");
+            Process.Start(new ProcessStartInfo(tempFile, "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-")
+            {
+                UseShellExecute = true
+            });
+            System.Windows.Application.Current.Shutdown();
+            return;
+        }
+
+        // 3b) Portable exe: a running exe can be renamed (but not overwritten) on Windows
         var exe = Environment.ProcessPath ?? throw new InvalidOperationException("ProcessPath is unknown");
         var old = exe + ".old";
         if (File.Exists(old)) File.Delete(old);

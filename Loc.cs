@@ -208,6 +208,37 @@ public sealed class Loc : INotifyPropertyChanged
                          "Samir Uninstaller {0} çıxıb (sizdəki: {1}).\n\nİndi endirilib quraşdırılsın?"),
         ["UpdWhatsNew"] = ("What's new:", "Yeniliklər:"),
 
+        // Navigation
+        ["NavPrograms"] = ("Programs", "Proqramlar"),
+        ["NavBackups"] = ("Backups", "Yedəklər"),
+        ["NavSettings"] = ("Settings", "Ayarlar"),
+
+        // Settings page
+        ["LanguageTitle"] = ("Language", "Dil"),
+        ["SoundTitle"] = ("Sound effects", "Səs effektləri"),
+        ["SoundEnable"] = ("Play sound effects", "Səs effektlərini çal"),
+        ["AboutTitle"] = ("About", "Haqqında"),
+        ["AboutText"] = ("Removes programs together with their leftover files, folders and registry entries.",
+                         "Proqramları qalıq faylları, qovluqları və registry yazıları ilə birlikdə silir."),
+
+        // Backups page
+        ["BkHint"] = ("Registry backups made before each cleanup. Deleted files are in the Recycle Bin.",
+                      "Hər təmizləmədən əvvəl alınan registry yedəkləri. Silinən fayllar Zibil qutusundadır."),
+        ["BkColDate"] = ("Date", "Tarix"),
+        ["BkColProgram"] = ("Program", "Proqram"),
+        ["BkColItems"] = ("Removed items", "Silinənlər"),
+        ["BkColReg"] = ("Registry files", "Registry faylları"),
+        ["BkRestore"] = ("↺  Restore registry", "↺  Registry-ni bərpa et"),
+        ["BkOpen"] = ("📂  Open folder", "📂  Qovluğu aç"),
+        ["BkDelete"] = ("🗑  Delete backup", "🗑  Yedəyi sil"),
+        ["BkEmpty"] = ("No backups yet.", "Hələ yedək yoxdur."),
+        ["BkCount"] = ("Backups: {0}", "Yedəklər: {0}"),
+        ["BkNoReg"] = ("This backup has no registry files.", "Bu yedəkdə registry faylı yoxdur."),
+        ["BkRestoreConfirm"] = ("Restore {0} registry file(s) from \"{1}\"?\n\nDeleted files can be restored from the Recycle Bin.",
+                                "\"{1}\" yedəyindən {0} registry faylı bərpa edilsin?\n\nSilinən faylları Zibil qutusundan bərpa edə bilərsiniz."),
+        ["BkRestored"] = ("Registry restored: {0} file(s). Failed: {1}.", "Registry bərpa edildi: {0} fayl. Alınmayan: {1}."),
+        ["BkDeleteConfirm"] = ("Delete the backup of \"{0}\"? This can't be undone.", "\"{0}\" yedəyi silinsin? Bu geri qaytarıla bilməz."),
+
         // Errors
         ["E_ProtectedPath"] = ("Protected path — not touched", "Qorunan yoldur, toxunulmadı"),
         ["E_ProtectedKey"] = ("Protected key — not touched", "Qorunan açardır, toxunulmadı"),
@@ -222,6 +253,7 @@ public class AppSettings
 {
     public string Language { get; set; } = "en";
     public bool AutoCheckUpdates { get; set; } = true;
+    public bool SoundEffects { get; set; } = true;
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SamirUninstaller", "settings.json");
