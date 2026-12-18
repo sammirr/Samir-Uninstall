@@ -28,7 +28,11 @@ public partial class MainWindow : Window
             .First(l => l.Code == Loc.Instance.Language);
 
         Loc.Instance.LanguageChanged += OnLanguageChanged;
-        Loaded += async (_, _) => await LoadProgramsAsync();
+        Loaded += async (_, _) =>
+        {
+            await LoadProgramsAsync();
+            await AutoCheckForUpdateAsync();
+        };
         Status("Ready");
     }
 
@@ -49,6 +53,34 @@ public partial class MainWindow : Window
         ApplyFilter();               // re-translates the counter
         ProgramsGrid.Items.Refresh(); // re-translates the "Scope" column
         RenderStatus();
+    }
+
+    // ───────────── Settings / updates ─────────────
+
+    private void Settings_Click(object sender, RoutedEventArgs e) => OpenSettings(null);
+
+    private void OpenSettings(UpdateInfo? knownUpdate)
+    {
+        new SettingsWindow(knownUpdate) { Owner = this }.ShowDialog();
+    }
+
+    /// <summary>Quietly checks GitHub for a newer version at startup.</summary>
+    private async Task AutoCheckForUpdateAsync()
+    {
+        if (!AppSettings.Load().AutoCheckUpdates || UpdateService.Repo == null) return;
+
+        UpdateInfo? info;
+        try { info = await UpdateService.CheckAsync(); }
+        catch { return; } // no internet etc. — stay silent
+
+        if (info == null || _busy) return;
+
+        StatusRaw(Loc.F("UpdAvailable", info.VersionText));
+        var answer = MessageBox.Show(this,
+            Loc.F("UpdPrompt", info.VersionText, UpdateService.CurrentVersionText),
+            Loc.T("UpdPromptTitle"), MessageBoxButton.YesNo, MessageBoxImage.Information);
+
+        if (answer == MessageBoxResult.Yes) OpenSettings(info);
     }
 
     // ───────────── Program list ─────────────
@@ -231,6 +263,7 @@ public partial class MainWindow : Window
         UninstallButton.IsEnabled = hasSel && !_busy;
         ScanOnlyButton.IsEnabled = hasSel && !_busy;
         RefreshButton.IsEnabled = !_busy;
+        SettingsButton.IsEnabled = !_busy;
         LanguageBox.IsEnabled = !_busy;
     }
 }

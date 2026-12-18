@@ -34,6 +34,8 @@
         <!-- Toolbar -->
         <DockPanel Grid.Row="1" Margin="0,0,0,10" LastChildFill="True">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                <Button x:Name="SettingsButton" Click="Settings_Click"
+                        Content="{Binding [Settings], Source={x:Static s:Loc.Instance}}"/>
                 <Button x:Name="RefreshButton" Click="Refresh_Click"
                         Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
                 <Button x:Name="ScanOnlyButton" Click="ScanOnly_Click"

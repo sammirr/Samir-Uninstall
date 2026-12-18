@@ -5,7 +5,8 @@ $ErrorActionPreference = 'Stop'
 $version = (Get-Content app_version.txt -TotalCount 1).Trim()
 Write-Host "Building Samir Uninstaller $version"
 
-dotnet publish SamirUninstaller.csproj -c Release -r win-x64 -o publish -p:Version=$version
+$repo = $env:GITHUB_REPOSITORY   # e.g. "owner/SamirUninstaller" — used by the in-app updater
+dotnet publish SamirUninstaller.csproj -c Release -r win-x64 -o publish -p:Version=$version -p:UpdateRepo=$repo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 New-Item -ItemType Directory -Force -Path out | Out-Null

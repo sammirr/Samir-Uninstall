@@ -27,6 +27,11 @@
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 
+  <!-- GitHub repo used for updates (owner/name). build.ps1 fills it in from GITHUB_REPOSITORY. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- WinForms and WPF share type names; prefer the WPF ones -->
     <Using Remove="System.Windows.Forms" />

@@ -13,6 +13,7 @@ public partial class App : Application
             MessageBox.Show(args.Exception.Message, Loc.T("UnexpectedError"), MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
+        UpdateService.CleanupOldVersion();
         base.OnStartup(e);
     }
 }

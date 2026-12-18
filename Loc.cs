@@ -45,7 +45,9 @@ public sealed class Loc : INotifyPropertyChanged
     {
         if (code == Language) return;
         Language = code;
-        AppSettings.Save(new AppSettings { Language = code });
+        var settings = AppSettings.Load();
+        settings.Language = code;
+        AppSettings.Save(settings);
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
         LanguageChanged?.Invoke();
@@ -177,6 +179,32 @@ public sealed class Loc : INotifyPropertyChanged
         ["R_TaskRuns"] = ("Task runs a file from the program's folder", "Tapşırıq proqramın qovluğundakı faylı işlədir"),
         ["R_TaskName"] = ("Task name matches the program", "Tapşırıq adı proqramın adına uyğundur"),
 
+        // Settings / updates
+        ["Settings"] = ("⚙  Settings", "⚙  Ayarlar"),
+        ["SettingsTitle"] = ("Settings", "Ayarlar"),
+        ["UpdTitle"] = ("Updates", "Yeniləmələr"),
+        ["UpdCurrent"] = ("Current version: {0}", "Cari versiya: {0}"),
+        ["UpdSource"] = ("Update source: github.com/{0}", "Yeniləmə mənbəyi: github.com/{0}"),
+        ["UpdAuto"] = ("Check for updates automatically at startup", "Açılışda yeniləmələri avtomatik yoxla"),
+        ["UpdCheck"] = ("🔄  Check for updates", "🔄  Yeniləməni yoxla"),
+        ["UpdChecking"] = ("Checking for updates...", "Yeniləmələr yoxlanılır..."),
+        ["UpdLatest"] = ("You have the latest version ({0}). ✓", "Ən son versiya quraşdırılıb ({0}). ✓"),
+        ["UpdAvailable"] = ("New version available: {0}", "Yeni versiya var: {0}"),
+        ["UpdInstall"] = ("⬇  Download and install", "⬇  Endir və quraşdır"),
+        ["UpdDownloading"] = ("Downloading... {0}%", "Endirilir... {0}%"),
+        ["UpdRestarting"] = ("Installing — the program will restart...", "Quraşdırılır — proqram yenidən açılacaq..."),
+        ["UpdError"] = ("Update failed: {0}", "Yeniləmə alınmadı: {0}"),
+        ["UpdNoRepo"] = ("Update source is not set (this copy was not built on GitHub).",
+                         "Yeniləmə mənbəyi yoxdur (bu nüsxə GitHub-da build edilməyib)."),
+        ["UpdNoRelease"] = ("No release found. If the repository is private, make it public so the app can check for updates.",
+                            "Release tapılmadı. Repo gizlidirsə (private), proqramın yeniləməni yoxlaya bilməsi üçün onu public et."),
+        ["UpdNoExe"] = ("The latest release has no .exe file.", "Son release-də .exe faylı yoxdur."),
+        ["UpdBadFile"] = ("The downloaded file is not a valid program.", "Endirilən fayl düzgün proqram deyil."),
+        ["UpdPromptTitle"] = ("Update available", "Yeniləmə var"),
+        ["UpdPrompt"] = ("Samir Uninstaller {0} is available (you have {1}).\n\nDownload and install now?",
+                         "Samir Uninstaller {0} çıxıb (sizdəki: {1}).\n\nİndi endirilib quraşdırılsın?"),
+        ["UpdWhatsNew"] = ("What's new:", "Yeniliklər:"),
+
         // Errors
         ["E_ProtectedPath"] = ("Protected path — not touched", "Qorunan yoldur, toxunulmadı"),
         ["E_ProtectedKey"] = ("Protected key — not touched", "Qorunan açardır, toxunulmadı"),
@@ -190,6 +218,7 @@ public sealed class Loc : INotifyPropertyChanged
 public class AppSettings
 {
     public string Language { get; set; } = "en";
+    public bool AutoCheckUpdates { get; set; } = true;
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SamirUninstaller", "settings.json");
