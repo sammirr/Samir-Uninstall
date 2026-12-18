@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         UpdateDriverButtons();
 
         Loc.Instance.LanguageChanged += OnLanguageChanged;
+        PreviewKeyDown += MainWindow_PreviewKeyDown;
         Loaded += async (_, _) =>
         {
             await LoadProgramsAsync();
@@ -158,6 +159,24 @@ public partial class MainWindow : Window
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadProgramsAsync();
+
+    /// <summary>F5 refreshes whatever the current page shows (the same as its Refresh / Scan button).</summary>
+    private async void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return;
+        e.Handled = true;
+        try
+        {
+            if (NavPrograms.IsChecked == true) { if (!_busy) await LoadProgramsAsync(); }
+            else if (NavStore.IsChecked == true) { if (!_storeBusy) await LoadStoreAsync(); }
+            else if (NavTrace.IsChecked == true) { LoadTraces(); RefreshAutoTrackStatus(); }
+            else if (NavBackups.IsChecked == true) LoadBackups();
+            else if (NavBundles.IsChecked == true) { LoadGuardList(); await ScanBundlesAsync(); }
+            else if (NavCleanup.IsChecked == true) { if (!_drBusy) await ScanDriversAsync(); }
+            else if (NavProcesses.IsChecked == true) await SampleProcessesAsync();
+        }
+        catch (Exception ex) { Logger.Error("F5: " + ex.Message); }
+    }
     private void ProgramsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateButtons();
 
     private void ProgramCheck_Click(object sender, RoutedEventArgs e)

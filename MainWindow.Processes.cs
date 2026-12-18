@@ -152,7 +152,11 @@ public partial class MainWindow
             PmAnalyzeButton.IsEnabled = true;
         }
 
-        var win = new BackgroundWindow(findings) { Owner = this };
+        var win = new BackgroundWindow(findings, async prog =>
+        {
+            var programs = _all.ToList();
+            return await Task.Run(() => BackgroundAnalyzer.Analyze(ProcessService.BuildOwnerList(programs), prog));
+        }) { Owner = this };
         win.ShowDialog();
         if (win.RemoveRequest != null) await DeepRemoveAsync(win.RemoveRequest);
         _ = SampleProcessesAsync();

@@ -13,6 +13,11 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.5 — Refresh everywhere, fewer false alarms
+- **Refresh** (and **F5**) on every page and window that shows a list: Programs, Store apps, Hidden installs, Cleanup (drivers), Install tracking, Backups and the Background analysis window. The background analysis also refreshes itself after "End" or "Turn off autostart", keeping the same program selected
+- **Background analysis — no more false "Suspicious"**: device software that installs into the Windows folder (Razer 7.1 Surround, GIGABYTE Update Service…) was flagged only because it is "in the Windows folder and not Microsoft". Now Windows itself verifies the file's digital signature (WinVerifyTrust, offline): signed and verified → listed as a normal helper/updater with the reason shown; unsigned, or a certificate name that doesn't verify (tampered / copied) → still Suspicious
+- The bottom line shows whether a signature was verified or only claimed
+
 ## New in 2.4 — Reliability fixes (deep audit)
 - **Restore point is verified**: Windows normally makes at most one restore point per 24 hours and then only warns, so 2.3 could report success without creating one. UpRoot now lifts that limit for this one call (and puts the setting back), then checks that a new restore point really exists
 - **Locked folders deleted at restart never follow links**: a junction or symbolic link inside a leftover folder (e.g. pointing to Documents) is removed as a link — the files it points to are never touched. If even scheduling fails, the item is reported as not removed instead of "after restart"

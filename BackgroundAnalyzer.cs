@@ -22,7 +22,8 @@ public enum BgCategory
 /// <summary>Facts about one program (all processes of one exe) used for classification.</summary>
 public record BgFacts(
     string Name, string Path, string Company, string Signer,
-    bool HasWindow, string WindowsDir, IReadOnlyList<string> UserFolders);
+    bool HasWindow, string WindowsDir, IReadOnlyList<string> UserFolders,
+    bool SignatureValid = false);
 
 /// <summary>A program running in the background that the user probably doesn't need.</summary>
 public class BackgroundFinding
@@ -32,6 +33,8 @@ public class BackgroundFinding
     public string Description { get; init; } = "";
     public string Company { get; init; } = "";
     public string Signer { get; init; } = "";
+    /// <summary>Windows verified the embedded digital signature (not just read the certificate's name).</summary>
+    public bool SignatureValid { get; init; }
     public BgCategory Category { get; init; }
     public string ReasonKey { get; init; } = "";
     public List<int> Pids { get; init; } = new();
@@ -108,8 +111,17 @@ public static class BackgroundAnalyzer
         if (hardware) return (BgCategory.Hardware, "");
         if (security) return (BgCategory.Security, "");
 
-        // 3) The Windows folder: Microsoft = Windows itself; anything else there is unusual
-        if (inWindows) return microsoft ? (BgCategory.System, "") : (BgCategory.Suspicious, "BgR_WindowsNotMs");
+        // 3) The Windows folder: Microsoft = Windows itself.
+        //    Other companies do install there legitimately (Razer Surround, GIGABYTE, printer and audio tools),
+        //    so only an exe WITHOUT a valid signature is suspicious there. A valid signature is checked by
+        //    Windows (WinVerifyTrust) — a copied certificate name or a tampered file doesn't pass.
+        bool signedInWindows = false;
+        if (inWindows)
+        {
+            if (microsoft) return (BgCategory.System, "");
+            if (!(f.SignatureValid && f.Signer != "")) return (BgCategory.Suspicious, "BgR_WindowsNotMs");
+            signedInWindows = true;
+        }
 
         // 4) Built-in Microsoft apps (Store apps, WebView2 used by other programs)
         var sep = Path.DirectorySeparatorChar;
@@ -124,8 +136,8 @@ public static class BackgroundAnalyzer
         if (f.HasWindow) return (BgCategory.Foreground, "");
 
         // 7) Background programs
-        if (UpdaterName.IsMatch(f.Name)) return (BgCategory.Updater, "BgR_Updater");
-        return (BgCategory.Background, "BgR_NoWindow");
+        if (UpdaterName.IsMatch(f.Name)) return (BgCategory.Updater, signedInWindows ? "BgR_WindowsSigned" : "BgR_Updater");
+        return (BgCategory.Background, signedInWindows ? "BgR_WindowsSigned" : "BgR_NoWindow");
     }
 
     // ───────────────────────── System facts ─────────────────────────
@@ -172,6 +184,84 @@ public static class BackgroundAnalyzer
             return string.IsNullOrWhiteSpace(cn) ? cert.Subject : cn;
         }
         catch { return ""; }
+    }
+
+    // ───────────────────────── Signature check (WinVerifyTrust) ─────────────────────────
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WINTRUST_FILE_INFO
+    {
+        public uint cbStruct;
+        [MarshalAs(UnmanagedType.LPWStr)] public string pcwszFilePath;
+        public IntPtr hFile;
+        public IntPtr pgKnownSubject;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WINTRUST_DATA
+    {
+        public uint cbStruct;
+        public IntPtr pPolicyCallbackData;
+        public IntPtr pSIPClientData;
+        public uint dwUIChoice;
+        public uint fdwRevocationChecks;
+        public uint dwUnionChoice;
+        public IntPtr pFile;
+        public uint dwStateAction;
+        public IntPtr hWVTStateData;
+        public IntPtr pwszURLReference;
+        public uint dwProvFlags;
+        public uint dwUIContext;
+        public IntPtr pSignatureSettings;
+    }
+
+    [DllImport("wintrust.dll", ExactSpelling = true, SetLastError = false, CharSet = CharSet.Unicode)]
+    private static extern int WinVerifyTrust(IntPtr hwnd, [In] ref Guid pgActionID, ref WINTRUST_DATA pWVTData);
+
+    private static Guid GenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
+
+    private const uint WTD_UI_NONE = 2, WTD_REVOKE_NONE = 0, WTD_CHOICE_FILE = 1,
+                       WTD_STATEACTION_VERIFY = 1, WTD_STATEACTION_CLOSE = 2,
+                       WTD_REVOCATION_CHECK_NONE = 0x10, WTD_CACHE_ONLY_URL_RETRIEVAL = 0x1000;
+
+    /// <summary>
+    /// True when the file's embedded Authenticode signature is intact and chains to a trusted root.
+    /// Offline (no revocation download), so it never waits for the network.
+    /// </summary>
+    public static bool IsSignatureValid(string path)
+    {
+        var fileInfo = new WINTRUST_FILE_INFO
+        {
+            cbStruct = (uint)Marshal.SizeOf<WINTRUST_FILE_INFO>(),
+            pcwszFilePath = path
+        };
+        IntPtr pFile = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
+        bool marshaled = false;
+        try
+        {
+            Marshal.StructureToPtr(fileInfo, pFile, false);
+            marshaled = true;
+            var data = new WINTRUST_DATA
+            {
+                cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
+                dwUIChoice = WTD_UI_NONE,
+                fdwRevocationChecks = WTD_REVOKE_NONE,
+                dwUnionChoice = WTD_CHOICE_FILE,
+                pFile = pFile,
+                dwStateAction = WTD_STATEACTION_VERIFY,
+                dwProvFlags = WTD_REVOCATION_CHECK_NONE | WTD_CACHE_ONLY_URL_RETRIEVAL
+            };
+            int result = WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, ref data);
+            data.dwStateAction = WTD_STATEACTION_CLOSE;
+            WinVerifyTrust(IntPtr.Zero, ref GenericVerifyV2, ref data);
+            return result == 0;
+        }
+        catch { return false; }
+        finally
+        {
+            if (marshaled) Marshal.DestroyStructure<WINTRUST_FILE_INFO>(pFile);   // frees the path string
+            Marshal.FreeHGlobal(pFile);
+        }
     }
 
     public static List<string> UserFolders()
@@ -258,8 +348,9 @@ public static class BackgroundAnalyzer
             var name = group.First().Value.name;
             bool hasWindow = group.Any(kv => withWindows.Contains(kv.Key));
             var signer = GetSigner(path);
+            bool valid = signer != "" && IsSignatureValid(path);
 
-            var (cat, reason) = Classify(new BgFacts(name, path, company, signer, hasWindow, windowsDir, userFolders));
+            var (cat, reason) = Classify(new BgFacts(name, path, company, signer, hasWindow, windowsDir, userFolders, valid));
             if (!IsListed(cat)) continue;
 
             var full = SafetyGuard.Norm(path);
@@ -273,6 +364,7 @@ public static class BackgroundAnalyzer
                 Description = desc,
                 Company = company,
                 Signer = signer,
+                SignatureValid = valid,
                 Category = cat,
                 ReasonKey = refs is { Count: > 0 } && cat == BgCategory.Background ? "BgR_Autostart" : reason,
                 Pids = group.Select(kv => kv.Key).ToList(),

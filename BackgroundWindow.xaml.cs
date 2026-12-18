@@ -8,14 +8,30 @@ namespace UpRoot.Views;
 /// <summary>Results of the background analysis: end, turn off autostart, or remove deeply.</summary>
 public partial class BackgroundWindow : Window
 {
-    private readonly List<BackgroundFinding> _findings;
+    private List<BackgroundFinding> _findings = new();
+    private readonly Func<IProgress<string>, Task<List<BackgroundFinding>>>? _reanalyze;
+    private bool _refreshing;
 
     /// <summary>Set when the user chose "Remove deeply" — the main window runs the removal.</summary>
     public BackgroundFinding? RemoveRequest { get; private set; }
 
-    public BackgroundWindow(List<BackgroundFinding> findings)
+    /// <param name="reanalyze">Runs the analysis again (Refresh / F5, and after ending or turning off a program).</param>
+    public BackgroundWindow(List<BackgroundFinding> findings,
+                            Func<IProgress<string>, Task<List<BackgroundFinding>>>? reanalyze = null)
     {
         InitializeComponent();
+        _reanalyze = reanalyze;
+        RefreshButton.Visibility = reanalyze == null ? Visibility.Collapsed : Visibility.Visible;
+        ShowFindings(findings);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.F5) { e.Handled = true; _ = RefreshAsync(); }
+        };
+    }
+
+    private void ShowFindings(List<BackgroundFinding> findings)
+    {
+        var keep = Selected?.Path;
         _findings = findings;
         FindingsGrid.ItemsSource = _findings;
 
@@ -27,8 +43,51 @@ public partial class BackgroundWindow : Window
             : Loc.F("BgHeader", findings.Count, FormatSize(mem), cpu.ToString("0.0")) +
               (suspicious > 0 ? Loc.F("BgHeaderSuspicious", suspicious) : "");
         EmptyText.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (findings.Count > 0) FindingsGrid.SelectedIndex = 0;
+
+        // Keep the same program selected after a refresh if it is still there
+        var again = keep == null ? null : findings.FirstOrDefault(f => f.Path.Equals(keep, StringComparison.OrdinalIgnoreCase));
+        if (again != null) { FindingsGrid.SelectedItem = again; FindingsGrid.ScrollIntoView(again); }
+        else if (findings.Count > 0) FindingsGrid.SelectedIndex = 0;
         UpdateButtons();
+    }
+
+    private void Refresh_Click(object sender, RoutedEventArgs e) => _ = RefreshAsync();
+
+    /// <summary>Measures and classifies everything again.</summary>
+    private async Task RefreshAsync(string? note = null)
+    {
+        if (_reanalyze == null || _refreshing) return;
+        _refreshing = true;
+        RefreshButton.IsEnabled = false;
+        FindingsGrid.IsEnabled = false;
+        var oldCursor = Cursor;
+        Cursor = System.Windows.Input.Cursors.Wait;
+        try
+        {
+            var progress = new Progress<string>(t => HeaderText.Text = t);
+            var findings = await _reanalyze(progress);
+            ShowFindings(findings);
+            SetNote(note);
+        }
+        catch (Exception ex)
+        {
+            SetNote(Loc.F("ErrorPrefix", ex.Message));
+        }
+        finally
+        {
+            _refreshing = false;
+            RefreshButton.IsEnabled = true;
+            FindingsGrid.IsEnabled = true;
+            Cursor = oldCursor;
+            UpdateButtons();
+        }
+    }
+
+    /// <summary>Result of the last action; stays visible across the refresh that follows it.</summary>
+    private void SetNote(string? text)
+    {
+        ActionText.Text = text ?? "";
+        ActionText.Visibility = string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private BackgroundFinding? Selected => FindingsGrid.SelectedItem as BackgroundFinding;
@@ -41,9 +100,10 @@ public partial class BackgroundWindow : Window
     private void UpdateButtons()
     {
         var f = Selected;
-        foreach (var b in new[] { GoogleButton, LocationButton, EndButton, RemoveButton }) b.IsEnabled = f != null;
-        DisableButton.IsEnabled = f is { Startup.Count: > 0 };
-        StatusText.Text = f == null ? "" : $"{f.Company}  {(f.Signer != "" ? "• " + Loc.F("BgSigned", f.Signer) : "• " + Loc.T("BgUnsigned"))}";
+        foreach (var b in new[] { GoogleButton, LocationButton, EndButton, RemoveButton }) b.IsEnabled = f != null && !_refreshing;
+        DisableButton.IsEnabled = f is { Startup.Count: > 0 } && !_refreshing;
+        StatusText.Text = f == null ? "" : $"{f.Company}  • " + (f.Signer == "" ? Loc.T("BgUnsigned")
+            : f.SignatureValid ? Loc.F("BgSignedValid", f.Signer) : Loc.F("BgSignedInvalid", f.Signer));
     }
 
     private void Google_Click(object sender, RoutedEventArgs e)
@@ -64,7 +124,9 @@ public partial class BackgroundWindow : Window
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         int failed = EndAll(f);
-        StatusText.Text = failed == 0 ? Loc.F("BgEnded", f.Title) : Loc.F("StillRunning", failed);
+        var note = failed == 0 ? Loc.F("BgEnded", f.Title) : Loc.F("StillRunning", failed);
+        SetNote(note);
+        _ = RefreshAsync(note);   // the ended program leaves the list (unless something restarts it)
     }
 
     /// <summary>Ends every process of the finding. Returns how many could not be ended.</summary>
@@ -98,10 +160,12 @@ public partial class BackgroundWindow : Window
 
         var backup = StartupService.NewBackupFolder(f.Title);
         var errors = f.Startup.Select(s => StartupService.Disable(s, backup)).Where(err => err != null).ToList();
-        StatusText.Text = errors.Count == 0 ? Loc.F("BgDisabled", f.Title) : Loc.F("ErrorPrefix", errors[0]);
+        var note = errors.Count == 0 ? Loc.F("BgDisabled", f.Title) : Loc.F("ErrorPrefix", errors[0]);
+        SetNote(note);
         if (errors.Count == 0) f.Startup.Clear();
         FindingsGrid.Items.Refresh();
         UpdateButtons();
+        _ = RefreshAsync(note);
     }
 
     private void Remove_Click(object sender, RoutedEventArgs e)

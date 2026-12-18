@@ -17,6 +17,12 @@ public partial class MainWindow
     private int _traceSession;   // invalidates a cancelled session's late callbacks
     private Mutex? _manualTraceMutex;   // tells the background monitor not to track this installation twice
 
+    private void TraceRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        LoadTraces();
+        RefreshAutoTrackStatus();
+    }
+
     private void LoadTraces()
     {
         if (TracesGrid == null) return;

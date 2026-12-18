@@ -462,8 +462,12 @@
                 </Border>
 
                 <DockPanel Grid.Row="2" Margin="0,0,0,10">
-                    <Button DockPanel.Dock="Right" Click="TraceDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
-                            Content="{Binding [TrDelete], Source={x:Static s:Loc.Instance}}"/>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Click="TraceRefresh_Click" ToolTip="F5"
+                                Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
+                        <Button Click="TraceDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
+                                Content="{Binding [TrDelete], Source={x:Static s:Loc.Instance}}"/>
+                    </StackPanel>
                     <TextBlock x:Name="TraceCountText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
                 </DockPanel>
 
@@ -601,6 +605,8 @@
 
                 <DockPanel Grid.Row="1" Margin="0,0,0,10">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Click="BackupRefresh_Click" ToolTip="F5"
+                                Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
                         <Button Click="BackupOpen_Click" Content="{Binding [BkOpen], Source={x:Static s:Loc.Instance}}"/>
                         <Button Click="BackupRestore_Click" Style="{StaticResource AccentButton}"
                                 Content="{Binding [BkRestore], Source={x:Static s:Loc.Instance}}"/>

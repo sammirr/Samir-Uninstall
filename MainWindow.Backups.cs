@@ -9,6 +9,8 @@ public partial class MainWindow
 {
     private BackupInfo? SelectedBackup => BackupsGrid.SelectedItem as BackupInfo;
 
+    private void BackupRefresh_Click(object sender, RoutedEventArgs e) => LoadBackups();
+
     private void LoadBackups()
     {
         List<BackupInfo> list;
