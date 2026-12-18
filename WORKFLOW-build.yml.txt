@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content app_version.txt -TotalCount 1).Trim()
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $v"
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish single-file exe
+        run: dotnet publish SamirUninstaller.csproj -c Release -r win-x64 -o publish -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Rename exe
+        shell: pwsh
+        run: Rename-Item publish/SamirUninstaller.exe "SamirUninstaller-${{ steps.ver.outputs.version }}.exe"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SamirUninstaller-${{ steps.ver.outputs.version }}
+          path: publish/SamirUninstaller-${{ steps.ver.outputs.version }}.exe
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Samir Uninstaller ${{ steps.ver.outputs.version }}
+          files: publish/SamirUninstaller-${{ steps.ver.outputs.version }}.exe
+          generate_release_notes: true
