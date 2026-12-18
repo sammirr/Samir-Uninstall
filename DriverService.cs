@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace UpRoot.Services;
 
-public enum DriverStatus { Current, InUse, Old, Skipped }
+public enum DriverStatus { Current, InUse, Old, Unused, Skipped }
 
 /// <summary>A third-party driver package in the Windows driver store (oemNN.inf).</summary>
 public class DriverPackage : INotifyPropertyChanged
@@ -21,7 +21,8 @@ public class DriverPackage : INotifyPropertyChanged
     public long Size { get; set; }
     public DriverStatus Status { get; set; }
 
-    public bool CanDelete => Status == DriverStatus.Old;
+    /// <summary>Old versions are offered (and pre-selected); unused drivers can be chosen by hand.</summary>
+    public bool CanDelete => Status is DriverStatus.Old or DriverStatus.Unused;
     public bool IsChecked
     {
         get => _isChecked;
@@ -34,6 +35,7 @@ public class DriverPackage : INotifyPropertyChanged
     public string StatusText => Status switch
     {
         DriverStatus.Old => Loc.T("DrOld"),
+        DriverStatus.Unused => Loc.T("DrUnused"),
         DriverStatus.InUse => Loc.T("DrInUse"),
         DriverStatus.Skipped => Loc.T("DrSkipped"),
         _ => Loc.T("DrCurrent")
@@ -44,9 +46,13 @@ public class DriverPackage : INotifyPropertyChanged
 
 /// <summary>
 /// Finds old versions of third-party drivers that Windows keeps in the driver store.
-/// A package is offered for removal only when
-///   • a NEWER package of the same driver (same .inf name, provider and class) exists, and
-///   • no device currently uses it.
+/// Statuses:
+///   Old     — a NEWER package of the same driver (same .inf name, provider and class) exists and no device uses it.
+///             Offered and pre-selected.
+///   Unused  — the only/newest version, but no connected device uses it right now (e.g. the driver of a phone or
+///             gadget that is unplugged). Can be removed by hand, never pre-selected; the device needs its driver
+///             again the next time it is connected. Core device classes are never offered this way.
+///   InUse / Current / Skipped — never removed.
 /// Removal uses "pnputil /delete-driver" WITHOUT /force, so Windows itself refuses packages that are in use.
 /// </summary>
 public static class DriverService
@@ -55,6 +61,17 @@ public static class DriverService
     private static readonly HashSet<string> SkippedClasses = new(StringComparer.OrdinalIgnoreCase)
     {
         "Printer", "PrintQueue"
+    };
+
+    // Classes whose drivers are never offered as "Unused": the PC itself, storage, input, display, network, sound,
+    // and INF types that are not bound to a device directly (extension / software component INFs)
+    private static readonly HashSet<string> CoreClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "System", "Display", "Monitor", "HDC", "SCSIAdapter", "DiskDrive", "Volume", "VolumeSnapshot", "CDROM",
+        "Processor", "Firmware", "Computer", "SecurityDevices", "SoftwareDevice", "SoftwareComponent", "Extension",
+        "Keyboard", "Mouse", "HIDClass", "USB", "USBDevice", "Net", "NetService", "NetTrans", "NetClient",
+        "Bluetooth", "MEDIA", "AudioEndpoint", "AudioProcessingObject", "Biometric", "Camera", "Image", "Battery",
+        "SmartCardReader", "Sensor", "Infrared", "MTD", "FloppyDisk", "SDHost", "Ports", "Modem", "MultiPortSerial"
     };
 
     public static List<DriverPackage> Scan()
@@ -98,6 +115,7 @@ public static class DriverService
 
         Classify(list, used);
         return list.OrderByDescending(p => p.Status == DriverStatus.Old)
+                   .ThenByDescending(p => p.Status == DriverStatus.Unused)
                    .ThenBy(p => p.ClassName).ThenBy(p => p.OriginalName).ThenByDescending(p => ParseVersion(p.VersionText))
                    .ToList();
     }
@@ -115,7 +133,7 @@ public static class DriverService
                 var p = ordered[i];
                 if (SkippedClasses.Contains(p.ClassName) || p.OriginalName == "") p.Status = DriverStatus.Skipped;
                 else if (used.Contains(p.PublishedName)) p.Status = DriverStatus.InUse;
-                else if (i == 0) p.Status = DriverStatus.Current;
+                else if (i == 0) p.Status = CoreClasses.Contains(p.ClassName) ? DriverStatus.Current : DriverStatus.Unused;
                 else p.Status = DriverStatus.Old;
 
                 p.IsChecked = p.Status == DriverStatus.Old;

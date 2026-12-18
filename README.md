@@ -13,6 +13,10 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.0
+- **Driver cleanup** now also lists drivers that **no connected device uses** ("Not in use"), e.g. the driver of a phone or gadget you no longer plug in. They are never selected automatically; tick them yourself. Core drivers (system, display, storage, input, network, sound, Bluetooth, USB, camera…) are never offered this way
+- Clearer explanation of the statuses (Old version / Not in use / In use / Current) and a warning before removing the only version of a driver
+
 ## New in 1.9 — Rasura is now **UpRoot**
 - New name: UpRoot
 - New grouped sidebar menu: **Remove** (Programs, Store apps, Traced install), **Speed up** (Processes, Cleanup), **Safety** (Backups, Settings). The active page is marked with a mint bar

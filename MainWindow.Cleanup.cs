@@ -38,7 +38,9 @@ public partial class MainWindow
             _drivers = await Task.Run(DriverService.Scan);
             DriversGrid.ItemsSource = _drivers;
             var old = _drivers.Where(d => d.Status == DriverStatus.Old).ToList();
-            DrStatusText.Text = Loc.F("DrSummary", _drivers.Count, old.Count, FormatSize(old.Sum(d => d.Size)));
+            var unused = _drivers.Where(d => d.Status == DriverStatus.Unused).ToList();
+            DrStatusText.Text = Loc.F("DrSummary", _drivers.Count, old.Count, FormatSize(old.Sum(d => d.Size)),
+                unused.Count, FormatSize(unused.Sum(d => d.Size)));
         }
         catch (Exception ex)
         {
@@ -58,7 +60,12 @@ public partial class MainWindow
 
         var list = string.Join("\n", sel.Take(15).Select(d => $"• {d.OriginalName} {d.VersionText} ({d.Provider})")) +
                    (sel.Count > 15 ? $"\n… +{sel.Count - 15}" : "");
-        if (MessageBox.Show(this, Loc.F("DrConfirm", sel.Count, FormatSize(sel.Sum(d => d.Size)), list), Loc.T("ConfirmTitle"),
+        var unusedSel = sel.Where(d => d.Status == DriverStatus.Unused).ToList();
+        var message = Loc.F("DrConfirm", sel.Count, FormatSize(sel.Sum(d => d.Size)), list);
+        if (unusedSel.Count > 0)
+            message += "\n\n" + Loc.F("DrConfirmUnused", unusedSel.Count,
+                string.Join(", ", unusedSel.Select(d => d.ClassName).Where(c => c != "").Distinct().Take(5)));
+        if (MessageBox.Show(this, message, Loc.T("ConfirmTitle"),
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
