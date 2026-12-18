@@ -13,6 +13,18 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.4 — Reliability fixes (deep audit)
+- **Restore point is verified**: Windows normally makes at most one restore point per 24 hours and then only warns, so 2.3 could report success without creating one. UpRoot now lifts that limit for this one call (and puts the setting back), then checks that a new restore point really exists
+- **Locked folders deleted at restart never follow links**: a junction or symbolic link inside a leftover folder (e.g. pointing to Documents) is removed as a link — the files it points to are never touched. If even scheduling fails, the item is reported as not removed instead of "after restart"
+- **Registry is never deleted without a backup**: if the .reg export fails, the key or value is left alone and reported
+- **"Cut the root" guard can't get lost**: while an uninstall pauses it, the paused entries are also kept in guard-suspended.json; if UpRoot is closed or crashes mid-way, the monitor or the next start puts them back. The monitor no longer quits while entries are paused, and the guard is back as soon as the uninstallers finish (not only after the leftovers window closes)
+- **Closing UpRoot mid-way**: refused while leftovers are being deleted; asked (default No) while an uninstall is running — the guard is put back first
+- **No double start**: a second uninstall could start in the moment after confirming; now blocked
+- Services / scheduled tasks that disappeared meanwhile count as removed, not failed
+- Firewall rules with quotes or $ in their name are removed safely
+- Leftovers window: the "left" number no longer jumps back to the total while sizes are still being measured
+- Backups: a hung registry import no longer crashes the restore
+
 ## New in 2.3 — Clearer confirm and live leftovers
 - **One confirmation window** before every uninstall (single, batch, cut the root):
   - says in three short steps what will happen

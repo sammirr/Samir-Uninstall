@@ -46,7 +46,8 @@ public partial class App : Application
         {
             _monitorMode = true;
             Task.Run(LegacyMigration.RetireOldMonitor);
-            if (!AppSettings.Load().AutoTrack && !RootGuard.HasEntries)
+            try { RootGuard.RecoverSuspended(); } catch { }
+            if (!AppSettings.Load().AutoTrack && !RootGuard.HasEntries && !RootGuard.HasSuspended)
             {
                 Shutdown();   // turned off in Settings
                 return;
@@ -64,6 +65,7 @@ public partial class App : Application
         Task.Run(() =>
         {
             LegacyMigration.RetireOldMonitor();
+            try { RootGuard.RecoverSuspended(); } catch { }   // left behind by an UpRoot that was closed mid-uninstall
             MonitorManager.Sync();
         });
 

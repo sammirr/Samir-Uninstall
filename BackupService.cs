@@ -70,7 +70,10 @@ public static class BackupService
                 RedirectStandardError = true
             };
             using var p = Process.Start(psi)!;
-            p.WaitForExit(30_000);
+            p.StandardOutput.ReadToEndAsync();
+            p.StandardError.ReadToEndAsync();
+            // ExitCode throws if the process is still running — a hung import counts as failed
+            if (!p.WaitForExit(30_000)) { try { p.Kill(); } catch { } failed++; continue; }
             if (p.ExitCode == 0) ok++; else failed++;
         }
         Logger.Info($"Backup restored: {backup.Folder} — ok {ok}, failed {failed}");

@@ -42,6 +42,11 @@ public partial class LeftoversWindow : Window
     public string? ResultSummary { get; private set; }
 
     public bool IsScanning => _scanning;
+    public bool IsDeleting => _deleting;
+    private bool _forceClose;
+
+    /// <summary>The main window is closing (the user confirmed): don't hold it up while scanning.</summary>
+    public void AllowClose() => _forceClose = true;
     public int FoundCount => _items.Count;
 
     /// <summary>Completes when the window closes.</summary>
@@ -75,7 +80,7 @@ public partial class LeftoversWindow : Window
         Closing += (_, e) =>
         {
             // Never close in the middle of scanning or deleting (the uninstall is still going on / files half done)
-            if (_deleting || _scanning) e.Cancel = true;
+            if (_deleting || (_scanning && !_forceClose)) e.Cancel = true;
         };
         Closed += (_, _) => { _sizeCts.Cancel(); _closed.TrySetResult(); };
     }
@@ -298,7 +303,8 @@ public partial class LeftoversWindow : Window
         var byCat = new int[5];
         foreach (var i in _items) byCat[i.CategoryOrder]++;
         for (int c = 0; c < 5; c++) _chipCounts[c].Text = byCat[c] > 0 ? byCat[c].ToString() : "";
-        CountText.Text = _items.Count.ToString();
+        // After a deletion the big number is what is LEFT, before it what was FOUND
+        CountText.Text = (ResultSummary != null ? _items.Count(i => i.IsPending) : _items.Count).ToString();
         long bytes = _items.Where(i => i.Size > 0 && i.IsPending).Sum(i => i.Size);
         CountLabel.Text = ResultSummary != null ? Loc.T("LvLeft")
                         : bytes > 0 ? Loc.F("LvFoundSize", LeftoverItem.FormatSize(bytes)) : Loc.T("LvFound");
@@ -402,7 +408,6 @@ public partial class LeftoversWindow : Window
         StatusText.Text = ResultSummary;
         OpenBackupButton.Visibility = Visibility.Visible;
         UpdateCounts();
-        CountText.Text = remaining.ToString();
         UpdateFooter();
 
         if (result.Errors.Count > 0)

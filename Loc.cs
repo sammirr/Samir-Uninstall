@@ -165,8 +165,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["CreatingRestorePoint"] = ("Creating a restore point (this may take a while)...", "Bərpa nöqtəsi yaradılır (bir az çəkə bilər)..."),
         ["RestorePointTitle"] = ("Restore point", "Bərpa nöqtəsi"),
         ["RestorePointFailed"] = (
-            "The restore point could not be created (System Protection may be off, or Windows allows only one per 24 hours).\n\nContinue anyway?",
-            "Bərpa nöqtəsi yaradılmadı (System Protection bağlı ola bilər, ya da Windows 24 saatda bir dəfədən çox icazə vermir).\n\nYenə də davam edilsin?"),
+            "The restore point could not be created — UpRoot checked, and no new one exists (System Protection is probably off for drive C:).\n\nContinue anyway?",
+            "Bərpa nöqtəsi yaradılmadı — UpRoot yoxladı, yenisi yoxdur (çox güman C: diski üçün System Protection bağlıdır).\n\nYenə də davam edilsin?"),
         ["Cancelled"] = ("Cancelled.", "Ləğv edildi."),
         ["UninstallerRunning"] = ("{0} — uninstaller is running. Complete the steps in its window...",
                                   "{0} — silici işləyir. Onun pəncərəsində addımları tamamlayın..."),
@@ -626,9 +626,17 @@ public sealed class Loc : INotifyPropertyChanged
         ["LvDeletingTitle"] = ("{0} — deleting leftovers", "{0} — qalıqlar silinir"),
         ["LvAllRemovedTitle"] = ("{0} — all clean ✓", "{0} — hamısı təmizləndi ✓"),
         ["LvRemovedTitle"] = ("{0} — leftovers deleted", "{0} — qalıqlar silindi"),
-        ["LvBackupNote"] = ("Files went to the Recycle Bin, registry entries were backed up — you can restore them on the Backups page.",
-                            "Fayllar Zibil qutusuna getdi, registry yazıları yedəkləndi — Yedəklər səhifəsindən geri qaytara bilərsiniz."),
+        ["LvBackupNote"] = ("Files went to the Recycle Bin (locked ones are deleted at restart, without the Recycle Bin); registry entries were backed up — restore them on the Backups page.",
+                            "Fayllar Zibil qutusuna getdi (kilidli olanlar yenidən başladanda Zibil qutusuz silinir); registry yazıları yedəkləndi — Yedəklər səhifəsindən geri qaytara bilərsiniz."),
         ["OpenBackup"] = ("Open backup", "Yedəyi aç"),
+
+        // ── 2.4 ──
+        ["CloseWhileDeleting"] = ("Leftovers are being deleted right now. Please wait until it finishes — stopping halfway could leave things half removed.",
+                                  "Qalıqlar hazırda silinir. Zəhmət olmasa bitənə qədər gözləyin — yarıda dayandırmaq işi yarımçıq qoya bilər."),
+        ["CloseWhileBusy"] = ("UpRoot is still working (uninstalling or waiting for you to choose leftovers).\n\nClose anyway? The program's own uninstaller keeps running, but leftovers will not be removed.",
+                              "UpRoot hələ işləyir (silir və ya qalıqları seçməyinizi gözləyir).\n\nYenə də bağlansın? Proqramın öz silicisi işləməyə davam edəcək, amma qalıqlar silinməyəcək."),
+        ["E_RebootSchedule"] = ("could not be deleted now or scheduled for restart ({0})", "indi silinmədi və yenidən başlatmaya da planlaşdırıla bilmədi ({0})"),
+        ["E_RegBackup"] = ("registry backup failed — not deleted", "registry yedəklənmədi — silinmədi"),
     };
 }
 

@@ -213,12 +213,20 @@ public partial class MainWindow : Window
         if (confirm.ShowDialog() != true) return;
         bool restorePoint = confirm.CreateRestorePoint;
 
+        // Busy from here on: no second uninstall can start while the guard is being suspended
+        _busy = true;
+        Cursor = Cursors.Wait;
+        UpdateButtons();
+
         List<InstalledProgram>? followUp = null;
         LeftoversWindow? live = null;
-        // Programs that came back after a root cut: lift their guard while their uninstallers run
-        var suspendedGuard = await Task.Run(() => RootGuard.SuspendFor(targets));
+        var suspendedGuard = new List<GuardEntry>();
         try
         {
+            // Programs that came back after a root cut: lift their guard while their uninstallers run
+            suspendedGuard = await Task.Run(() => RootGuard.SuspendFor(targets));
+            _suspendedGuard = suspendedGuard;
+
             if (suspendedGuard.Count > 0)
             {
                 SetBusy(true, "GuardPausing");
@@ -295,6 +303,7 @@ public partial class MainWindow : Window
                 {
                     // Behaves like a dialog: the main window waits until it is closed
                     live = new LeftoversWindow(title, batch) { Owner = this };
+                    _live = live;
                     SetMainEnabled(false);
                     live.Show();
                 }
@@ -337,6 +346,9 @@ public partial class MainWindow : Window
                 live.ProgramScanned();
             }
 
+            // The uninstallers are done: the guard is needed again now, not only after the leftovers window closes
+            await RestoreGuardAsync(suspendedGuard);
+
             // All done: let the user choose and delete in the same window, then continue
             if (live != null)
             {
@@ -373,7 +385,8 @@ public partial class MainWindow : Window
                 await live.ClosedTask;
             }
             SetMainEnabled(true);
-            try { RootGuard.Restore(suspendedGuard); } catch (Exception ex) { Logger.Error("Guard restore: " + ex.Message); }
+            _live = null;
+            await RestoreGuardAsync(suspendedGuard);
             _busy = false;
             Cursor = null;
             UpdateButtons();
@@ -461,6 +474,60 @@ public partial class MainWindow : Window
     }
 
     // ───────────── Leftovers dialog ─────────────
+
+    private List<GuardEntry> _suspendedGuard = new();
+    private LeftoversWindow? _live;
+
+    /// <summary>Puts suspended guard entries back once and makes sure the monitor runs for them.</summary>
+    private async Task RestoreGuardAsync(List<GuardEntry> suspended)
+    {
+        if (suspended.Count == 0 || !ReferenceEquals(suspended, _suspendedGuard)) return;
+        _suspendedGuard = new();
+        try
+        {
+            await Task.Run(() =>
+            {
+                RootGuard.Restore(suspended);
+                MonitorManager.Apply();
+            });
+        }
+        catch (Exception ex) { Logger.Error("Guard restore: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// Closing UpRoot in the middle of an uninstall or a deletion would leave it half done.
+    /// Deleting: refused. Uninstalling: asked (default No); if closed anyway, the guard is put back first.
+    /// </summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_live != null && _live.IsDeleting)
+        {
+            MessageBox.Show(this, Loc.T("CloseWhileDeleting"), Loc.T("WarnTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            e.Cancel = true;
+            return;
+        }
+        if (_busy || _storeBusy)
+        {
+            if (MessageBox.Show(this, Loc.T("CloseWhileBusy"), Loc.T("WarnTitle"), MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+            try
+            {
+                if (_suspendedGuard.Count > 0)
+                {
+                    RootGuard.Restore(_suspendedGuard);
+                    _suspendedGuard = new();
+                    MonitorManager.Apply();
+                }
+            }
+            catch (Exception ex) { Logger.Error("Guard restore on close: " + ex.Message); }
+            _live?.AllowClose();
+        }
+        base.OnClosing(e);
+    }
 
     /// <summary>Blocks the main window while the (non-modal) live leftovers window is open.</summary>
     private void SetMainEnabled(bool enabled)

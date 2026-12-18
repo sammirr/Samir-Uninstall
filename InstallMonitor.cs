@@ -80,7 +80,9 @@ public sealed class InstallMonitor : IDisposable
     }
 
     /// <summary>True when there is nothing to do (tracking off and the guard list empty).</summary>
-    public bool Idle => !_track && _guard.Count == 0 && !InSession;
+    // While an uninstall has the guard suspended, the monitor must stay: the entries come back afterwards
+    public bool Idle => !_track && _guard.Count == 0 && !InSession && !_suspended;
+    private bool _suspended;
 
     /// <summary>Raised when the monitor has nothing left to do.</summary>
     public event Action? NothingToDo;
@@ -90,6 +92,13 @@ public sealed class InstallMonitor : IDisposable
         if (!force && DateTime.Now < _nextRefresh) return;
         _nextRefresh = DateTime.Now.AddSeconds(3);
         try { _track = AppSettings.Load().AutoTrack; } catch { }
+        try
+        {
+            // Entries suspended by an UpRoot that crashed or was closed mid-uninstall come back here
+            RootGuard.RecoverSuspended();
+            _suspended = RootGuard.HasSuspended;
+        }
+        catch { }
         try
         {
             var stamp = File.Exists(RootGuard.GuardFile) ? File.GetLastWriteTimeUtc(RootGuard.GuardFile) : DateTime.MinValue;

@@ -59,12 +59,15 @@ public static class LeftoverRemover
                 {
                     case LeftoverKind.Service:
                         RunHidden("sc.exe", $"stop \"{item.Path}\"");
-                        if (RunHidden("sc.exe", $"delete \"{item.Path}\"") != 0)
+                        // 1060 = the service no longer exists (removed meanwhile): that is the wanted result
+                        int sc = RunHidden("sc.exe", $"delete \"{item.Path}\"");
+                        if (sc != 0 && sc != 1060 && RunHidden("sc.exe", $"query \"{item.Path}\"") != 1060)
                             throw new Exception(Loc.T("E_ScDelete"));
                         break;
 
                     case LeftoverKind.ScheduledTask:
-                        if (RunHidden("schtasks.exe", $"/Delete /TN \"{item.Path}\" /F") != 0)
+                        if (RunHidden("schtasks.exe", $"/Delete /TN \"{item.Path}\" /F") != 0 &&
+                            RunHidden("schtasks.exe", $"/Query /TN \"{item.Path}\"") == 0)   // still there
                             throw new Exception(Loc.T("E_SchtasksDelete"));
                         break;
 
@@ -126,7 +129,9 @@ public static class LeftoverRemover
     {
         if (!RegHelper.Exists(fullKey)) return;
         var file = Path.Combine(folder, $"registry_{index:000}.reg");
-        RunHidden("reg.exe", $"export \"{fullKey}\" \"{file}\" /y /reg:64");
+        // Never delete what could not be backed up
+        if (RunHidden("reg.exe", $"export \"{fullKey}\" \"{file}\" /y /reg:64") != 0 || !File.Exists(file))
+            throw new Exception(Loc.T("E_RegBackup"));
     }
 
     private static void DeleteRegistryKey(string fullKey)
@@ -156,9 +161,9 @@ public static class LeftoverRemover
         catch { }
 
         // Remove through the firewall service so it takes effect immediately
+        // Encoded command: rule ids may contain spaces, quotes or $ (they often hold an exe path)
         var id = ruleId.Replace("'", "''");
-        int code = RunHidden("powershell.exe",
-            $"-NoProfile -ExecutionPolicy Bypass -Command \"Remove-NetFirewallRule -Name '{id}' -ErrorAction Stop\"");
+        var (code, _, _) = PowerShellRunner.Run($"Remove-NetFirewallRule -Name '{id}' -ErrorAction Stop; exit 0", 60_000);
         if (code == 0) return;
 
         // Fallback: remove the stored rule directly
@@ -170,7 +175,7 @@ public static class LeftoverRemover
 
     // ───────────── Files ─────────────
 
-    /// <summary>true = deleted; false = scheduled for deletion on restart.</summary>
+    /// <summary>true = deleted; false = scheduled for deletion on restart. Throws if neither worked.</summary>
     private static bool DeletePath(string path)
     {
         try
@@ -185,7 +190,8 @@ public static class LeftoverRemover
         {
             // Locked files: delete on the next Windows restart
             Logger.Error($"Could not delete now ({ex.Message}): {path}");
-            ScheduleDeleteOnReboot(path);
+            if (!ScheduleDeleteOnReboot(path))
+                throw new Exception(Loc.F("E_RebootSchedule", ex.Message));
             return false;
         }
     }
@@ -195,25 +201,58 @@ public static class LeftoverRemover
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern bool MoveFileEx(string lpExistingFileName, string? lpNewFileName, int dwFlags);
 
-    private static void ScheduleDeleteOnReboot(string path)
+    /// <summary>
+    /// Deletes what it can now and schedules the rest for the next restart.
+    /// Junctions and symbolic links inside the folder are NEVER entered: only the link itself is removed,
+    /// never the files it points to (e.g. a link to the user's Documents).
+    /// Returns false if the folder (or file) itself could not be scheduled.
+    /// </summary>
+    public static bool ScheduleDeleteOnReboot(string path, Func<string, bool>? schedule = null)
     {
-        if (Directory.Exists(path))
+        schedule ??= p => MoveFileEx(p, null, MOVEFILE_DELAY_UNTIL_REBOOT);
+        try
         {
-            // Files first, then subfolders (deepest first), then the folder itself
-            foreach (var f in Directory.EnumerateFiles(path, "*", System.IO.SearchOption.AllDirectories))
-                if (!TryDelete(f)) MoveFileEx(f, null, MOVEFILE_DELAY_UNTIL_REBOOT);
-
-            foreach (var d in Directory.EnumerateDirectories(path, "*", System.IO.SearchOption.AllDirectories)
-                         .OrderByDescending(d => d.Length))
-                MoveFileEx(d, null, MOVEFILE_DELAY_UNTIL_REBOOT);
-
-            MoveFileEx(path, null, MOVEFILE_DELAY_UNTIL_REBOOT);
+            var attr = File.GetAttributes(path);
+            if (attr.HasFlag(FileAttributes.Directory) && !attr.HasFlag(FileAttributes.ReparsePoint))
+                ScheduleFolderContents(path, schedule);
         }
-        else
+        catch (FileNotFoundException) { return true; }
+        catch (DirectoryNotFoundException) { return true; }
+        catch (Exception ex) { Logger.Error($"Reboot delete of {path}: {ex.Message}"); }
+
+        bool ok = schedule(path);
+        Logger.Info(ok ? $"Scheduled for deletion on restart: {path}" : $"Could not schedule for deletion: {path}");
+        return ok;
+    }
+
+    private static void ScheduleFolderContents(string dir, Func<string, bool> schedule)
+    {
+        IEnumerable<string> entries;
+        try { entries = Directory.EnumerateFileSystemEntries(dir).ToList(); }
+        catch { return; }
+
+        foreach (var e in entries)
         {
-            MoveFileEx(path, null, MOVEFILE_DELAY_UNTIL_REBOOT);
+            FileAttributes a;
+            try { a = File.GetAttributes(e); } catch { continue; }
+
+            if (a.HasFlag(FileAttributes.ReparsePoint))
+            {
+                // A link: remove the link only (RemoveDirectory / DeleteFile on a reparse point never touches its target)
+                if (a.HasFlag(FileAttributes.Directory)) { try { Directory.Delete(e, false); continue; } catch { } }
+                else if (TryDelete(e)) continue;
+                schedule(e);
+            }
+            else if (a.HasFlag(FileAttributes.Directory))
+            {
+                ScheduleFolderContents(e, schedule);   // children first, the folder after them
+                schedule(e);
+            }
+            else if (!TryDelete(e))
+            {
+                schedule(e);
+            }
         }
-        Logger.Info($"Scheduled for deletion on restart: {path}");
     }
 
     private static bool TryDelete(string file)
@@ -223,15 +262,43 @@ public static class LeftoverRemover
 
     // ───────────── Restore point ─────────────
 
-    /// <summary>Creates a Windows System Restore point (System Protection must be on).</summary>
+    /// <summary>
+    /// Creates a Windows System Restore point (System Protection must be on) and checks that it really exists.
+    /// Windows creates at most one restore point per 24 hours and otherwise only writes a warning
+    /// (exit code still 0), so the limit is lifted for this one call and the newest sequence number
+    /// is compared before and after.
+    /// </summary>
     public static bool CreateRestorePoint(string description)
     {
-        var desc = description.Replace("'", "");
-        var code = RunHidden("powershell.exe",
-            $"-NoProfile -ExecutionPolicy Bypass -Command \"Checkpoint-Computer -Description 'UpRoot: {desc}' -RestorePointType APPLICATION_UNINSTALL\"",
-            timeoutMs: 180_000);
-        Logger.Info($"Restore point: {(code == 0 ? "created" : "not created")} ({description})");
+        var desc = BuildRestoreDescription(description);
+        var script = $@"
+$k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
+function Last {{ $p = @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue); if ($p.Count -eq 0) {{ 0 }} else {{ ($p | Measure-Object -Property SequenceNumber -Maximum).Maximum }} }}
+$err = $null
+$before = Last
+$old = (Get-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue).SystemRestorePointCreationFrequency
+try {{
+  Set-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -Value 0 -Type DWord -ErrorAction SilentlyContinue
+  Checkpoint-Computer -Description '{desc}' -RestorePointType APPLICATION_UNINSTALL -ErrorAction Stop
+}} catch {{ $err = $_.Exception.Message }}
+finally {{
+  if ($null -eq $old) {{ Remove-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue }}
+  else {{ Set-ItemProperty -Path $k -Name SystemRestorePointCreationFrequency -Value $old -Type DWord -ErrorAction SilentlyContinue }}
+}}
+if ($err) {{ Write-Output $err; exit 1 }}
+if ((Last) -gt $before) {{ exit 0 }} else {{ Write-Output 'no new restore point'; exit 2 }}
+";
+        var (code, output, error) = PowerShellRunner.Run(script, 300_000);
+        Logger.Info($"Restore point: {(code == 0 ? "created" : $"NOT created (code {code}) {output} {error}")} ({description})");
         return code == 0;
+    }
+
+    /// <summary>Safe inside a PowerShell single-quoted string; Windows keeps at most 256 characters.</summary>
+    public static string BuildRestoreDescription(string programName)
+    {
+        var clean = new string(("UpRoot: " + programName).Where(c => !char.IsControl(c)).ToArray());
+        if (clean.Length > 200) clean = clean[..200];
+        return clean.Replace("'", "''").Replace("\u2018", "").Replace("\u2019", "").Replace("\u201A", "").Replace("\u201B", "");
     }
 
     private static int RunHidden(string file, string args, int timeoutMs = 60_000)

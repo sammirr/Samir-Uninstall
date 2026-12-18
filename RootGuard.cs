@@ -79,14 +79,17 @@ public static class RootGuard
     /// <summary>Adds (or refreshes) an entry for a program; the same keyword + signer is kept once.</summary>
     public static GuardEntry Add(GuardEntry entry)
     {
-        var list = Load();
-        var same = list.FirstOrDefault(e => e.Keyword.Equals(entry.Keyword, StringComparison.OrdinalIgnoreCase) &&
-                                            e.Signer.Equals(entry.Signer, StringComparison.OrdinalIgnoreCase));
-        if (same != null) list.Remove(same);
-        list.Add(entry);
-        Save(list);
-        Logger.Info($"Root cut: {entry.Name} (keyword '{entry.Keyword}', signer '{entry.Signer}')");
-        return entry;
+        lock (FileLock)
+        {
+            var list = Load();
+            var same = list.FirstOrDefault(e => e.Keyword.Equals(entry.Keyword, StringComparison.OrdinalIgnoreCase) &&
+                                                e.Signer.Equals(entry.Signer, StringComparison.OrdinalIgnoreCase));
+            if (same != null) list.Remove(same);
+            list.Add(entry);
+            Save(list);
+            Logger.Info($"Root cut: {entry.Name} (keyword '{entry.Keyword}', signer '{entry.Signer}')");
+            return entry;
+        }
     }
 
     /// <summary>
@@ -95,25 +98,133 @@ public static class RootGuard
     /// </summary>
     public static List<GuardEntry> SuspendFor(IEnumerable<InstalledProgram> programs)
     {
-        var list = Load();
-        var hit = list.Where(e => programs.Any(p => Matches(e, new GuardCandidate(p.Name, p.Publisher, "", InstallerLike: true))))
-                      .ToList();
-        if (hit.Count == 0) return hit;
-        list.RemoveAll(hit.Contains);
-        Save(list);
-        return hit;
+        lock (FileLock)
+        {
+            // A suspension left behind by a closed / crashed UpRoot is put back first
+            RecoverSuspended();
+
+            var list = Load();
+            var hit = list.Where(e => programs.Any(p => Matches(e, new GuardCandidate(p.Name, p.Publisher, "", InstallerLike: true))))
+                          .ToList();
+            if (hit.Count == 0) return hit;
+
+            // Written BEFORE the entries leave guard.json: whenever UpRoot stops (crash, closed, power cut),
+            // they are in one of the two files and are put back (RecoverSuspended).
+            SaveSuspended(new SuspendedState
+            {
+                Pid = Environment.ProcessId,
+                StartTicks = OwnStartTicks(),
+                Since = DateTime.Now,
+                Entries = hit
+            });
+            list.RemoveAll(hit.Contains);
+            Save(list);
+            return hit;
+        }
     }
 
     /// <summary>Puts suspended entries back (an entry with the same keyword + signer added meanwhile wins).</summary>
     public static void Restore(List<GuardEntry> suspended)
     {
-        if (suspended.Count == 0) return;
-        var list = Load();
-        foreach (var e in suspended)
-            if (!list.Any(x => x.Keyword.Equals(e.Keyword, StringComparison.OrdinalIgnoreCase) &&
-                               x.Signer.Equals(e.Signer, StringComparison.OrdinalIgnoreCase)))
-                list.Add(e);
-        Save(list);
+        lock (FileLock)
+        {
+            if (suspended.Count == 0) return;
+            var list = Load();
+            foreach (var e in suspended)
+                if (!list.Any(x => x.Keyword.Equals(e.Keyword, StringComparison.OrdinalIgnoreCase) &&
+                                   x.Signer.Equals(e.Signer, StringComparison.OrdinalIgnoreCase)))
+                    list.Add(e);
+            Save(list);
+            DeleteSuspended();
+        }
+    }
+
+    // ───────────────────────── Suspension that survives a crash ─────────────────────────
+
+    public sealed class SuspendedState
+    {
+        public int Pid { get; set; }
+        public long StartTicks { get; set; }
+        public DateTime Since { get; set; }
+        public List<GuardEntry> Entries { get; set; } = new();
+    }
+
+    public static string SuspendedFile => Path.Combine(Logger.DataRoot, "guard-suspended.json");
+
+    /// <summary>The longest any uninstall may keep the guard suspended (uninstallers are waited for up to 30 min).</summary>
+    public static readonly TimeSpan MaxSuspension = TimeSpan.FromHours(3);
+
+    public static bool HasSuspended => File.Exists(SuspendedFile);
+
+    /// <summary>
+    /// Puts back entries suspended by an UpRoot that no longer runs (or that kept them too long).
+    /// Called at start-up and by the monitor. Returns true if something was put back.
+    /// </summary>
+    public static bool RecoverSuspended(Func<int, long, bool>? ownerAlive = null)
+    {
+        try
+        {
+            if (!File.Exists(SuspendedFile)) return false;
+            SuspendedState? st;
+            try { st = JsonSerializer.Deserialize<SuspendedState>(File.ReadAllText(SuspendedFile)); }
+            catch { st = null; }
+            if (st == null || st.Entries.Count == 0) { DeleteSuspended(); return false; }
+
+            ownerAlive ??= OwnerAlive;
+            bool expired = DateTime.Now - st.Since > MaxSuspension || st.Since > DateTime.Now.AddMinutes(5);
+            if (!expired && ownerAlive(st.Pid, st.StartTicks)) return false;
+
+            Restore(st.Entries);
+            Logger.Info($"Guard: {st.Entries.Count} suspended entries put back (owner gone or too old)");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("Guard recover: " + ex.Message);
+            return false;
+        }
+    }
+
+    private static bool OwnerAlive(int pid, long startTicks)
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            if (p.HasExited) return false;
+            try { return p.StartTime.ToUniversalTime().Ticks == startTicks; }
+            catch { return true; }   // can't read it: assume alive (MaxSuspension still applies)
+        }
+        catch (ArgumentException) { return false; }   // no such process
+        catch { return true; }
+    }
+
+    private static long OwnStartTicks()
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetCurrentProcess();
+            return p.StartTime.ToUniversalTime().Ticks;
+        }
+        catch { return 0; }
+    }
+
+    private static void SaveSuspended(SuspendedState st)
+    {
+        lock (FileLock)
+        {
+            Directory.CreateDirectory(Logger.DataRoot);
+            var tmp = SuspendedFile + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(st, JsonOpts));
+            File.Move(tmp, SuspendedFile, overwrite: true);
+        }
+    }
+
+    private static void DeleteSuspended()
+    {
+        lock (FileLock)
+        {
+            try { File.Delete(SuspendedFile); } catch { }
+        }
     }
 
     /// <summary>Uninstallers are never stopped (removing a program that came back must always work).</summary>
@@ -123,8 +234,11 @@ public static class RootGuard
 
     public static void Remove(string id)
     {
-        var list = Load();
-        if (list.RemoveAll(e => e.Id == id) > 0) Save(list);
+        lock (FileLock)
+        {
+            var list = Load();
+            if (list.RemoveAll(e => e.Id == id) > 0) Save(list);
+        }
     }
 
     /// <summary>Written by the monitor: one JSON line per event.</summary>
