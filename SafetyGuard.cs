@@ -60,7 +60,9 @@ public static class SafetyGuard
     }
 
     public static string Norm(string path) =>
-        Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        string.IsNullOrWhiteSpace(path)
+            ? ""
+            : Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
     public static bool IsSharedName(string name) => SharedNames.Contains(name.Trim());
 
@@ -71,11 +73,11 @@ public static class SafetyGuard
         string full;
         try { full = Norm(path); } catch { return false; }
 
-        if (ProtectedFolders.Contains(full)) return false;
+        if (full == "" || ProtectedFolders.Contains(full)) return false;
 
         // Never touch anything inside the Windows folder
         var win = Norm(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
-        if (full.StartsWith(win + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
+        if (win != "" && full.StartsWith(win + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
 
         // Drive root or a very short path
         if (full.Length <= 3) return false;

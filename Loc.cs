@@ -11,7 +11,10 @@ namespace SamirUninstaller.Services;
 /// </summary>
 public sealed class Loc : INotifyPropertyChanged
 {
-    public static Loc Instance { get; } = new();
+    // Lazy so that it is created only after all static fields (Languages, Strings) are initialized.
+    // (Bug in 1.0–1.1: Instance was created first, Languages was still null → app crashed on start.)
+    private static readonly Lazy<Loc> _instance = new(() => new Loc());
+    public static Loc Instance => _instance.Value;
 
     public static readonly (string Code, string Name)[] Languages =
     {
