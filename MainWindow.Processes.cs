@@ -5,10 +5,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Threading;
-using SamirUninstaller.Models;
-using SamirUninstaller.Services;
+using Rasura.Models;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>Process manager page: live CPU / memory, end process, open location, uninstall the owning program.</summary>
 public partial class MainWindow

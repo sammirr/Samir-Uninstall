@@ -1,9 +1,9 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Finds everything a program left (or will leave) on the system.

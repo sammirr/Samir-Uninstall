@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 public enum DriverStatus { Current, InUse, Old, Skipped }
 

@@ -1,6 +1,6 @@
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 public enum CriticalLevel { None, Runtime, Driver, System, Self }
 
@@ -34,7 +34,7 @@ public static class CriticalGuard
         var n = p.Name;
         var pub = p.Publisher;
 
-        if (n.Contains("Samir Uninstaller", StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Self;
+        if (n.Contains("Rasura", StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Self;
 
         if (n.StartsWith("Microsoft Edge WebView2", StringComparison.OrdinalIgnoreCase)) return CriticalLevel.Runtime;
         if (SystemApps.Any(s => n.StartsWith(s, StringComparison.OrdinalIgnoreCase))) return CriticalLevel.System;

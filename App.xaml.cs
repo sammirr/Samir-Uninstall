@@ -1,10 +1,10 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
-using SamirUninstaller.Services;
-using SamirUninstaller.Views;
+using Rasura.Services;
+using Rasura.Views;
 
-namespace SamirUninstaller;
+namespace Rasura;
 
 public partial class App : Application
 {
@@ -28,6 +28,9 @@ public partial class App : Application
 
         try { UpdateService.CleanupOldVersion(); } catch { }
 
+        // Moving up from the old name "Samir Uninstaller": settings, backups, traces (before settings are read)
+        try { LegacyMigration.MigrateData(); } catch { }
+
         // Soft click on every button (except ones marked with Tag="nosound")
         EventManager.RegisterClassHandler(typeof(ButtonBase), ButtonBase.ClickEvent,
             new RoutedEventHandler((s, _) =>
@@ -42,6 +45,7 @@ public partial class App : Application
         if (e.Args.Any(a => a.Equals(MonitorManager.Argument, StringComparison.OrdinalIgnoreCase)))
         {
             _monitorMode = true;
+            Task.Run(LegacyMigration.RetireOldMonitor);
             if (!AppSettings.Load().AutoTrack)
             {
                 Shutdown();   // turned off in Settings
@@ -57,7 +61,11 @@ public partial class App : Application
         }
 
         // Keep the background monitor in line with the setting (creates/refreshes its logon task)
-        Task.Run(MonitorManager.Sync);
+        Task.Run(() =>
+        {
+            LegacyMigration.RetireOldMonitor();
+            MonitorManager.Sync();
+        });
 
         // Splash → main window
         var main = new MainWindow();
@@ -88,7 +96,7 @@ public partial class App : Application
         string logPath = "";
         try
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SamirUninstaller");
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rasura");
             Directory.CreateDirectory(dir);
             logPath = Path.Combine(dir, "crash.log");
             File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}{Environment.NewLine}");

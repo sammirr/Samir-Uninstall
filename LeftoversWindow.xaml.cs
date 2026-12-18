@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using SamirUninstaller.Models;
-using SamirUninstaller.Services;
+using Rasura.Models;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 public partial class LeftoversWindow : Window
 {

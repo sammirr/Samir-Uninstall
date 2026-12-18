@@ -1,52 +1,105 @@
-<Application x:Class="SamirUninstaller.App"
+<Application x:Class="Rasura.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <!-- ── Dark theme colors ── -->
-        <SolidColorBrush x:Key="BgBrush" Color="#1B1D22"/>
-        <SolidColorBrush x:Key="PanelBrush" Color="#23262D"/>
-        <SolidColorBrush x:Key="RowBrush" Color="#262931"/>
-        <SolidColorBrush x:Key="RowAltBrush" Color="#2B2F37"/>
-        <SolidColorBrush x:Key="BorderBrush" Color="#343842"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#E6E8EC"/>
-        <SolidColorBrush x:Key="MutedBrush" Color="#9AA0AC"/>
-        <SolidColorBrush x:Key="AccentBrush" Color="#4F8CFF"/>
+        <SolidColorBrush x:Key="BgBrush" Color="#101415"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#171D1E"/>
+        <SolidColorBrush x:Key="RowBrush" Color="#1A2122"/>
+        <SolidColorBrush x:Key="RowAltBrush" Color="#1E2627"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#2A3436"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#E6ECEA"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#93A3A0"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#1D9E75"/>
         <SolidColorBrush x:Key="DangerBrush" Color="#E5534B"/>
         <SolidColorBrush x:Key="SuccessBrush" Color="#3FB950"/>
         <SolidColorBrush x:Key="WarnBrush" Color="#D29922"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#15171C"/>
-        <SolidColorBrush x:Key="BrandBrush" Color="#7F77DD"/>
-        <SolidColorBrush x:Key="BrandSoftBrush" Color="#2A2650"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#161D1E"/>
+        <SolidColorBrush x:Key="BrandBrush" Color="#5DCAA5"/>
+        <SolidColorBrush x:Key="BrandSoftBrush" Color="#163A32"/>
 
-        <!-- Sidebar navigation item -->
-        <Style x:Key="NavItem" TargetType="RadioButton">
+        <!-- Floating dock item: icon chip; the active one lifts up, glows and shows its label above -->
+        <Style x:Key="DockItem" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Margin" Value="0,0,0,4"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,10">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="icon" FontFamily="Segoe MDL2 Assets"
+                        <Grid Width="52" Height="56" Background="Transparent">
+                            <Border x:Name="chip" Width="42" Height="42" CornerRadius="13" Background="#1F2829"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center" RenderTransformOrigin="0.5,1">
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform ScaleX="1" ScaleY="1"/>
+                                        <TranslateTransform Y="0"/>
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+                                <TextBlock x:Name="icon" FontFamily="Segoe MDL2 Assets" FontSize="18"
                                            Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontSize="16" Width="26" VerticalAlignment="Center"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
-                                <TextBlock x:Name="label" VerticalAlignment="Center"
-                                           Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
-                            </StackPanel>
-                        </Border>
+                            </Border>
+                            <Ellipse x:Name="dot" Width="5" Height="5" Fill="{StaticResource BrandBrush}"
+                                     VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,1" Visibility="Hidden"/>
+                            <!-- Label bubble above the chip (drawn outside the dock) -->
+                            <Border x:Name="label" Background="#E6ECEA" CornerRadius="6" Padding="8,3"
+                                    VerticalAlignment="Top" HorizontalAlignment="Center" Margin="-60,0,-60,0"
+                                    IsHitTestVisible="False" Visibility="Hidden">
+                                <Border.RenderTransform>
+                                    <TranslateTransform Y="-34"/>
+                                </Border.RenderTransform>
+                                <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                           Foreground="#0E1314" FontSize="12" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#1F2229"/>
+                                <Setter TargetName="chip" Property="Background" Value="#2A3637"/>
+                                <Setter TargetName="label" Property="Visibility" Value="Visible"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource BrandSoftBrush}"/>
-                                <Setter Property="Foreground" Value="#EEEDFE"/>
-                                <Setter TargetName="icon" Property="Foreground" Value="{StaticResource BrandBrush}"/>
+                                <Setter TargetName="chip" Property="Background" Value="{StaticResource BrandBrush}"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="#04342C"/>
+                                <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="label" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="chip" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#5DCAA5" BlurRadius="18" ShadowDepth="0" Opacity="0.55"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.28" To="1.18"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.28" To="1.18"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.28" To="-6"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)">
+                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.2" To="1"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"/>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.2" To="1"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"/>
+                                            <DoubleAnimation Storyboard.TargetName="chip" Duration="0:0:0.2" To="0"
+                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,7 +114,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border Background="#23262D" BorderBrush="#3A3E48" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="220">
+                        <Border Background="#1A2223" BorderBrush="#2E3A3B" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="220">
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                         </Border>
                     </ControlTemplate>
@@ -102,7 +155,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Separator">
-                        <Border Height="1" Margin="8,4" Background="#3A3E48"/>
+                        <Border Height="1" Margin="8,4" Background="#2E3A3B"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -133,7 +186,7 @@
         <!-- Buttons -->
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="#2F333C"/>
+            <Setter Property="Background" Value="#243032"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
             <Setter Property="Padding" Value="14,7"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
@@ -192,7 +245,7 @@
             <Setter Property="SelectionMode" Value="Single"/>
         </Style>
         <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#1F2228"/>
+            <Setter Property="Background" Value="#151B1C"/>
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
             <Setter Property="Padding" Value="8,6"/>
             <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
@@ -213,7 +266,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#2D4A7A"/>
+                    <Setter Property="Background" Value="#1D4A3F"/>
                     <Setter Property="Foreground" Value="White"/>
                 </Trigger>
             </Style.Triggers>

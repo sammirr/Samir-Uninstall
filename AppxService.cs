@@ -8,7 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>A Microsoft Store (AppX / MSIX) app.</summary>
 public class StoreApp : System.ComponentModel.INotifyPropertyChanged

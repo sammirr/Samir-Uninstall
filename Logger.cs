@@ -1,12 +1,12 @@
 using System.IO;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
-/// <summary>Writes all operations to %ProgramData%\SamirUninstaller\Logs.</summary>
+/// <summary>Writes all operations to %ProgramData%\Rasura\Logs.</summary>
 public static class Logger
 {
     public static string DataRoot { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SamirUninstaller");
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Rasura");
 
     private static readonly string LogDir = Path.Combine(DataRoot, "Logs");
     private static readonly object Lock = new();

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Background automatic tracking (runs in the "--monitor" process).
@@ -15,7 +15,7 @@ namespace SamirUninstaller.Services;
 /// </summary>
 public sealed class InstallMonitor : IDisposable
 {
-    public const string ManualTraceMutex = @"Global\SamirUninstaller.ManualTrace";
+    public const string ManualTraceMutex = @"Global\Rasura.ManualTrace";
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(700);
     private static readonly TimeSpan QuietToFinish = TimeSpan.FromSeconds(10);

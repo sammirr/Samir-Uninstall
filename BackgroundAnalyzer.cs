@@ -4,9 +4,9 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 public enum BgCategory
 {

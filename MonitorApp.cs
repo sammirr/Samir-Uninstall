@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// "--monitor" mode: no window, a tray icon and the <see cref="InstallMonitor"/>.

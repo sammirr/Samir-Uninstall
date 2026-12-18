@@ -1,14 +1,14 @@
-# Samir Uninstaller build script.
+# Rasura build script.
 # Called by the GitHub workflow. All build logic lives here, so the workflow itself never needs to change.
-# Output: out/SamirUninstaller-Setup-<version>.exe  (the only deliverable)
+# Output: out/Rasura-Setup-<version>.exe  (the only deliverable)
 $ErrorActionPreference = 'Stop'
 
 $version = (Get-Content app_version.txt -TotalCount 1).Trim()
-Write-Host "Building Samir Uninstaller $version"
+Write-Host "Building Rasura $version"
 
 # 1) Single-file exe
-$repo = $env:GITHUB_REPOSITORY   # e.g. "owner/SamirUninstaller" - used by the in-app updater
-dotnet publish SamirUninstaller.csproj -c Release -r win-x64 -o publish -p:Version=$version -p:UpdateRepo=$repo
+$repo = $env:GITHUB_REPOSITORY   # e.g. "owner/Rasura" - used by the in-app updater
+dotnet publish Rasura.csproj -c Release -r win-x64 -o publish -p:Version=$version -p:UpdateRepo=$repo
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # 2) Inno Setup compiler (install it if the runner doesn't have it)

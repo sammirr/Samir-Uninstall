@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Windows;
 using Microsoft.Win32;
-using SamirUninstaller.Services;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>
 /// Traced install page:

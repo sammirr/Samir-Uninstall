@@ -4,10 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
-using SamirUninstaller.Models;
-using SamirUninstaller.Services;
+using Rasura.Models;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>
 /// Main window: sidebar navigation + Programs page.
@@ -51,8 +51,10 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (ProgramsPage == null || StorePage == null || TracePage == null || BackupsPage == null || SettingsPage == null ||
-            ProcessesPage == null || CleanupPage == null)
-            return; // during InitializeComponent
+            ProcessesPage == null || CleanupPage == null ||
+            NavPrograms == null || NavStore == null || NavProcesses == null || NavCleanup == null ||
+            NavTrace == null || NavBackups == null || NavSettings == null)
+            return; // during InitializeComponent (the dock is created after the pages)
 
         ProgramsPage.Visibility = Vis(NavPrograms);
         ProcessesPage.Visibility = Vis(NavProcesses);
@@ -68,7 +70,28 @@ public partial class MainWindow : Window
         SetProcessPageActive(NavProcesses.IsChecked == true);
         if (NavBackups.IsChecked == true) LoadBackups();
 
+        // Soft slide-in of the page that just opened
+        FrameworkElement? shown = NavPrograms.IsChecked == true ? ProgramsPage
+            : NavProcesses.IsChecked == true ? ProcessesPage
+            : NavCleanup.IsChecked == true ? CleanupPage
+            : NavStore.IsChecked == true ? StorePage
+            : NavTrace.IsChecked == true ? TracePage
+            : NavBackups.IsChecked == true ? BackupsPage
+            : SettingsPage;
+        AnimatePageIn(shown);
+
         static Visibility Vis(RadioButton r) => r.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void AnimatePageIn(FrameworkElement page)
+    {
+        var shift = new System.Windows.Media.TranslateTransform(0, 14);
+        page.RenderTransform = shift;
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        var time = TimeSpan.FromMilliseconds(260);
+        page.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, time) { EasingFunction = ease });
+        shift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(14, 0, time) { EasingFunction = ease });
     }
 
     private void ShowPage(RadioButton nav) => nav.IsChecked = true;
@@ -169,7 +192,7 @@ public partial class MainWindow : Window
     {
         if (_busy || targets.Count == 0) return;
 
-        // Samir Uninstaller can't remove itself while running
+        // Rasura can't remove itself while running
         var self = targets.Where(p => CriticalGuard.Check(p) == CriticalLevel.Self).ToList();
         if (self.Count > 0)
         {

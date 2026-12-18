@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Windows;
-using SamirUninstaller.Services;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>Backups page: list, restore registry, open folder, delete.</summary>
 public partial class MainWindow

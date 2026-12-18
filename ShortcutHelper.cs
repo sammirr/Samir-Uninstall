@@ -1,4 +1,4 @@
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>Reads the target path of a .lnk shortcut (via WScript.Shell COM).</summary>
 public static class ShortcutHelper

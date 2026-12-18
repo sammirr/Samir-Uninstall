@@ -1,6 +1,6 @@
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// One uninstall = fingerprint BEFORE the uninstaller + scan AFTER it.

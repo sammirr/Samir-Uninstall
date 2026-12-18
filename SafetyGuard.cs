@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Paths and keys that must never be deleted. The scanner never lists them,
@@ -18,8 +18,8 @@ public static class SafetyGuard
         "Temp", "Programs", "Startup", "Desktop", "Documents", "Downloads", "Microsoft.NET",
         "dotnet", "WindowsApps", "Installer", "Package Cache", "Google", "Mozilla",
         "Apple", "Adobe", "NVIDIA", "NVIDIA Corporation", "AMD", "Realtek", "Steam",
-        "Python", "Java", "Oracle", "Samsung", "ODBC", "Khronos", "Wow64", "SamirUninstaller",
-        "Samir Uninstaller", "Program Files", "Program Files (x86)", "ProgramData", "AppData",
+        "Python", "Java", "Oracle", "Samsung", "ODBC", "Khronos", "Wow64", "Rasura",
+        "SamirUninstaller", "Samir Uninstaller", "Program Files", "Program Files (x86)", "ProgramData", "AppData",
         "Local", "LocalLow", "Roaming", "Users", "Public", "System32", "SysWOW64", "drivers"
     };
 
@@ -149,6 +149,7 @@ public static class SafetyGuard
         set.Add(Norm(Path.GetPathRoot(Environment.SystemDirectory) is { Length: > 0 } r ? r : @"C:\"));
         set.Add(Norm(@"C:\Users"));
         set.Add(Norm(Logger.DataRoot));
+        set.Add(Norm(LegacyMigration.OldDataRoot));   // data of the old "Samir Uninstaller" name
         set.Remove("");
         return set;
     }
@@ -182,8 +183,9 @@ public static class SafetyGuard
 
         // Never touch our own data (backups, traces, logs)
         if (IsSameOrInside(full, Norm(Logger.DataRoot))) return false;
+        if (IsSameOrInside(full, Norm(LegacyMigration.OldDataRoot))) return false;
 
-        // Never touch the running Samir Uninstaller itself
+        // Never touch the running Rasura itself
         var self = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(self))
         {

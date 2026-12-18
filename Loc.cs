@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Simple localization. Default language is English; Azerbaijani is optional.
@@ -60,7 +60,10 @@ public sealed class Loc : INotifyPropertyChanged
     private static readonly Dictionary<string, (string en, string az)> Strings = new()
     {
         // Main window
-        ["AppTitle"] = ("Samir Uninstaller", "Samir Uninstaller"),
+        ["AppTitle"] = ("Rasura", "Rasura"),
+        // Opening animation: "<prefix> Samir <suffix>"
+        ["CreatedByPrefix"] = ("Created by", ""),
+        ["CreatedBySuffix"] = ("", "tərəfindən yaradılıb"),
         ["Refresh"] = ("⟳  Refresh", "⟳  Yenilə"),
         ["ScanOnly"] = ("🔍  Scan leftovers only", "🔍  Yalnız qalıqları skan et"),
         ["ScanOnlyTip"] = ("Searches for leftovers without running the program's uninstaller",
@@ -204,8 +207,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["UpdNoExe"] = ("The latest release has no .exe file.", "Son release-də .exe faylı yoxdur."),
         ["UpdBadFile"] = ("The downloaded file is not a valid program.", "Endirilən fayl düzgün proqram deyil."),
         ["UpdPromptTitle"] = ("Update available", "Yeniləmə var"),
-        ["UpdPrompt"] = ("Samir Uninstaller {0} is available (you have {1}).\n\nDownload and install now?",
-                         "Samir Uninstaller {0} çıxıb (sizdəki: {1}).\n\nİndi endirilib quraşdırılsın?"),
+        ["UpdPrompt"] = ("Rasura {0} is available (you have {1}).\n\nDownload and install now?",
+                         "Rasura {0} çıxıb (sizdəki: {1}).\n\nİndi endirilib quraşdırılsın?"),
         ["UpdWhatsNew"] = ("What's new:", "Yeniliklər:"),
 
         // Navigation
@@ -218,8 +221,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["SoundTitle"] = ("Sound effects", "Səs effektləri"),
         ["SoundEnable"] = ("Play sound effects", "Səs effektlərini çal"),
         ["AboutTitle"] = ("About", "Haqqında"),
-        ["AboutText"] = ("Removes programs together with their leftover files, folders and registry entries.",
-                         "Proqramları qalıq faylları, qovluqları və registry yazıları ilə birlikdə silir."),
+        ["AboutText"] = ("Removes programs together with their leftover files, folders and registry entries. Created by Samir.",
+                         "Proqramları qalıq faylları, qovluqları və registry yazıları ilə birlikdə silir. Samir tərəfindən yaradılıb."),
 
         // Backups page
         ["BkHint"] = ("Registry backups made before each cleanup. Deleted files are in the Recycle Bin.",
@@ -271,8 +274,8 @@ public sealed class Loc : INotifyPropertyChanged
                           "\"{0}\" drayverdir. Silinsə, avadanlıq (qrafika, səs, USB, şəbəkə) işləməyə bilər.\n\nYenə də silinsin?"),
         ["WarnSystem"] = ("\"{0}\" is part of Windows or used by it. Removing it may cause problems.\n\nRemove anyway?",
                           "\"{0}\" Windows-un hissəsidir və ya Windows tərəfindən istifadə olunur. Silinsə, problem yarana bilər.\n\nYenə də silinsin?"),
-        ["WarnSelf"] = ("Samir Uninstaller can't uninstall itself while it's running. Use Windows Settings → Apps instead.",
-                        "Samir Uninstaller işləyərkən özünü silə bilməz. Bunun üçün Windows Ayarları → Tətbiqlər bölməsindən istifadə edin."),
+        ["WarnSelf"] = ("Rasura can't uninstall itself while it's running. Use Windows Settings → Apps instead.",
+                        "Rasura işləyərkən özünü silə bilməz. Bunun üçün Windows Ayarları → Tətbiqlər bölməsindən istifadə edin."),
         ["WarnStore"] = ("\"{0}\" is used by Windows or other apps. Removing it may cause problems.\n\nRemove anyway?",
                          "\"{0}\" Windows və ya digər tətbiqlər tərəfindən istifadə olunur. Silinsə, problem yarana bilər.\n\nYenə də silinsin?"),
         ["WarnShort_Runtime"] = ("runtime — other programs may need it", "runtime — başqa proqramlar ona ehtiyac duya bilər"),
@@ -298,8 +301,8 @@ public sealed class Loc : INotifyPropertyChanged
         // ── 1.4: forced uninstall ──
         ["Forced"] = ("⚡  Forced uninstall", "⚡  Məcburi silmə"),
         ["ForcedTitle"] = ("Forced uninstall", "Məcburi silmə"),
-        ["ForcedHint"] = ("For programs that aren't in the list or whose uninstaller is broken. Choose the program's folder or its exe — Samir Uninstaller finds everything that belongs to it.",
-                          "Siyahıda olmayan və ya silicisi xarab olan proqramlar üçün. Proqramın qovluğunu və ya exe-sini seçin — Samir Uninstaller ona aid hər şeyi tapacaq."),
+        ["ForcedHint"] = ("For programs that aren't in the list or whose uninstaller is broken. Choose the program's folder or its exe — Rasura finds everything that belongs to it.",
+                          "Siyahıda olmayan və ya silicisi xarab olan proqramlar üçün. Proqramın qovluğunu və ya exe-sini seçin — Rasura ona aid hər şeyi tapacaq."),
         ["ForcedName"] = ("Program name", "Proqramın adı"),
         ["ForcedFolder"] = ("Program folder", "Proqramın qovluğu"),
         ["ForcedBrowseFolder"] = ("📂  Choose folder…", "📂  Qovluq seç…"),
@@ -340,8 +343,8 @@ public sealed class Loc : INotifyPropertyChanged
 
         // ── 1.4: traced install ──
         ["NavTrace"] = ("Traced install", "İzlənən quraşdırma"),
-        ["TrHint"] = ("Install a program through Samir Uninstaller: everything the installer adds is recorded, so it can be removed 100% later.",
-                      "Proqramı Samir Uninstaller vasitəsilə quraşdırın: quraşdırıcının əlavə etdiyi hər şey qeyd olunur və sonra 100% silinə bilər."),
+        ["TrHint"] = ("Install a program through Rasura: everything the installer adds is recorded, so it can be removed 100% later.",
+                      "Proqramı Rasura vasitəsilə quraşdırın: quraşdırıcının əlavə etdiyi hər şey qeyd olunur və sonra 100% silinə bilər."),
         ["TrInstall"] = ("📦  Choose installer and install…", "📦  Quraşdırıcını seç və quraşdır…"),
         ["TrFinish"] = ("✓  Finish tracking", "✓  İzləməni bitir"),
         ["TrCancel"] = ("Cancel", "Ləğv et"),
@@ -441,13 +444,13 @@ public sealed class Loc : INotifyPropertyChanged
         ["TrColSource"] = ("Recorded", "Qeyd"),
         ["TrSourceAuto"] = ("Automatic", "Avtomatik"),
         ["TrSourceManual"] = ("Manual", "Əl ilə"),
-        ["MonTitle"] = ("Samir Uninstaller", "Samir Uninstaller"),
+        ["MonTitle"] = ("Rasura", "Rasura"),
         ["MonPreparing"] = ("Preparing to track \"{0}\" — the installer continues in a moment.", "\"{0}\" izlənməyə hazırlanır — quraşdırıcı bir azdan davam edəcək."),
         ["MonTracking"] = ("Tracking the installation of \"{0}\".", "\"{0}\" quraşdırması izlənir."),
         ["MonRecorded"] = ("\"{0}\" was recorded — it can be removed completely later.", "\"{0}\" qeyd edildi — sonra tam silinə bilər."),
-        ["MonTip"] = ("Samir Uninstaller — tracking installations", "Samir Uninstaller — quraşdırmalar izlənir"),
-        ["MonTipPaused"] = ("Samir Uninstaller — tracking paused", "Samir Uninstaller — izləmə dayandırılıb"),
-        ["MonOpen"] = ("Open Samir Uninstaller", "Samir Uninstaller-i aç"),
+        ["MonTip"] = ("Rasura — tracking installations", "Rasura — quraşdırmalar izlənir"),
+        ["MonTipPaused"] = ("Rasura — tracking paused", "Rasura — izləmə dayandırılıb"),
+        ["MonOpen"] = ("Open Rasura", "Rasura-nı aç"),
         ["MonPause"] = ("Pause tracking", "İzləməni dayandır"),
         ["MonResume"] = ("Resume tracking", "İzləməni davam etdir"),
         ["MonExit"] = ("Exit (until next sign-in)", "Çıx (növbəti girişə qədər)"),
@@ -512,7 +515,7 @@ public sealed class Loc : INotifyPropertyChanged
     };
 }
 
-/// <summary>Settings saved in %AppData%\SamirUninstaller\settings.json</summary>
+/// <summary>Settings saved in %AppData%\Rasura\settings.json</summary>
 public class AppSettings
 {
     public string Language { get; set; } = "en";
@@ -521,7 +524,7 @@ public class AppSettings
     public bool AutoTrack { get; set; } = true;
 
     private static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SamirUninstaller", "settings.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Rasura", "settings.json");
 
     public static AppSettings Load()
     {

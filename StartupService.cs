@@ -2,7 +2,7 @@ using System.IO;
 using System.Xml.Linq;
 using Microsoft.Win32;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 public enum StartupKind { RunKey, StartupFolder, Task, Service }
 

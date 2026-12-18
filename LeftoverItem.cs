@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using SamirUninstaller.Services;
+using Rasura.Services;
 
-namespace SamirUninstaller.Models;
+namespace Rasura.Models;
 
 public enum LeftoverKind
 {

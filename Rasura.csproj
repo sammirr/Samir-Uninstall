@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>Rasura</AssemblyName>
+    <RootNamespace>Rasura</RootNamespace>
+    <!-- Version is taken from app_version.txt by the GitHub workflow -->
+    <Version>1.0</Version>
+    <Company>Samir</Company>
+    <Product>Rasura</Product>
+    <Description>Uninstaller that removes programs together with their leftover files and registry entries.</Description>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- Single-file exe: dotnet publish -c Release -r win-x64 -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <!-- GitHub repo used for updates (owner/name). build.ps1 fills it in from GITHUB_REPOSITORY. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+  </ItemGroup>
+
+  <!-- Logo, window icon and sound effects (all files are in the repo root) -->
+  <ItemGroup>
+    <Resource Include="logo.png" />
+    <Resource Include="app.ico" />
+    <EmbeddedResource Include="snd_click.wav" LogicalName="snd_click.wav" />
+    <EmbeddedResource Include="snd_open.wav" LogicalName="snd_open.wav" />
+    <EmbeddedResource Include="snd_done.wav" LogicalName="snd_done.wav" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WinForms and WPF share type names; prefer the WPF ones -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+</Project>

@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>Facts about a newly started process, used to decide if it is an installer.</summary>
 public record ProcessFacts(
@@ -49,7 +49,7 @@ public static class InstallerDetector
             Path.Combine(Get(Environment.SpecialFolder.CommonApplicationData), "Package Cache"),
             Path.Combine(Get(Environment.SpecialFolder.CommonApplicationData), "Microsoft"),
             Path.Combine(Get(Environment.SpecialFolder.LocalApplicationData), "Microsoft"),
-            Path.Combine(Path.GetTempPath(), "SamirUninstaller-update"),   // our own updates
+            Path.Combine(Path.GetTempPath(), "Rasura-update"),   // our own updates
         };
         var self = Environment.ProcessPath;
         if (!string.IsNullOrEmpty(self)) list.Add(Path.GetDirectoryName(self) ?? "");

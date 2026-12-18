@@ -1,7 +1,7 @@
 using Microsoft.Win32;
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>Reads installed programs from the registry.</summary>
 public static class ProgramScanner

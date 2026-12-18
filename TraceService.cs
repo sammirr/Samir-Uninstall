@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
-using SamirUninstaller.Models;
+using Rasura.Models;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>One item recorded during a traced installation.</summary>
 public class TraceItem
@@ -108,7 +108,9 @@ public static class TraceService
             Path.Combine(local, "D3DSCache"),
             Path.Combine(local, "NVIDIA", "DXCache"),
             Path.Combine(local, "NVIDIA", "GLCache"),
-            Path.Combine(local, "SamirUninstaller"),
+            Path.Combine(local, "Rasura"),
+            Path.Combine(local, LegacyMigration.OldFolderName),
+            LegacyMigration.OldDataRoot,
             Path.Combine(common, "Microsoft", "Windows Defender"),
             Path.Combine(common, "Microsoft", "Windows", "WER"),
             Path.Combine(common, "Microsoft", "Diagnosis"),

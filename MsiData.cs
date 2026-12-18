@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Reads Windows Installer (MSI) registration data. For MSI products Windows records the

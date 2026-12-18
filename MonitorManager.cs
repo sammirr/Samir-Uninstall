@@ -4,17 +4,17 @@ using System.Security;
 using System.Text;
 using System.Threading;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
-/// Starts / stops the background monitor ("SamirUninstaller.exe --monitor").
+/// Starts / stops the background monitor ("Rasura.exe --monitor").
 /// It is started at logon by a scheduled task with highest privileges (no UAC prompt).
 /// </summary>
 public static class MonitorManager
 {
-    public const string TaskName = "Samir Uninstaller Monitor";
-    public const string RunningMutex = @"Global\SamirUninstaller.Monitor";
-    public const string StopEvent = @"Global\SamirUninstaller.MonitorStop";
+    public const string TaskName = "Rasura Monitor";
+    public const string RunningMutex = @"Global\Rasura.Monitor";
+    public const string StopEvent = @"Global\Rasura.MonitorStop";
     public const string Argument = "--monitor";
 
     public static bool IsRunning
@@ -49,7 +49,7 @@ public static class MonitorManager
         // (Re)create the logon task — the exe path may have changed (update / moved portable copy).
         // Created from XML so it also runs on battery and is never stopped after 72 hours
         // (the defaults of "schtasks /SC ONLOGON" would do both).
-        var xmlFile = Path.Combine(Path.GetTempPath(), $"SamirUninstaller-task-{Environment.ProcessId}.xml");
+        var xmlFile = Path.Combine(Path.GetTempPath(), $"Rasura-task-{Environment.ProcessId}.xml");
         try
         {
             File.WriteAllText(xmlFile, BuildTaskXml(exe), Encoding.Unicode);
@@ -77,7 +77,7 @@ public static class MonitorManager
         return $@"<?xml version=""1.0"" encoding=""UTF-16""?>
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
-    <Description>Samir Uninstaller - automatic install tracking</Description>
+    <Description>Rasura - automatic install tracking</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>Native process calls: suspend / resume and command line.</summary>
 public static class NativeProcess

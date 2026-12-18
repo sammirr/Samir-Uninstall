@@ -1,7 +1,7 @@
 using System.Windows;
-using SamirUninstaller.Services;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>Cleanup page: old drivers in the driver store + Windows Update caches.</summary>
 public partial class MainWindow

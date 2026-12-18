@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Windows.Media;
 using Microsoft.Win32;
-using SamirUninstaller.Services;
+using Rasura.Services;
 
-namespace SamirUninstaller.Models;
+namespace Rasura.Models;
 
 /// <summary>A program read from the registry "Uninstall" keys.</summary>
 public class InstalledProgram : INotifyPropertyChanged

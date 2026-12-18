@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 public class BackupInfo
 {

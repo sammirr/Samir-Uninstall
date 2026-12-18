@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Registry paths are stored as full text, e.g. "HKLM\SOFTWARE\WOW6432Node\X".

@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using SamirUninstaller.Models;
-using SamirUninstaller.Services;
+using Rasura.Models;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>Store apps page: list, search, remove (single or checked).</summary>
 public partial class MainWindow

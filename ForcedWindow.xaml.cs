@@ -3,10 +3,10 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
-using SamirUninstaller.Models;
-using SamirUninstaller.Services;
+using Rasura.Models;
+using Rasura.Services;
 
-namespace SamirUninstaller.Views;
+namespace Rasura.Views;
 
 /// <summary>Forced uninstall: the user points to a program folder (or exe) that is not in the list.</summary>
 public partial class ForcedWindow : Window

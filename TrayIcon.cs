@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Notification-area icon built directly on Shell_NotifyIcon (no WinForms), with a WPF context menu
@@ -68,7 +68,7 @@ public sealed class TrayIcon : IDisposable
     public TrayIcon(string tip)
     {
         _tip = tip;
-        _host = new HwndSource(new HwndSourceParameters("SamirUninstallerTray")
+        _host = new HwndSource(new HwndSourceParameters("RasuraTray")
         {
             Width = 0, Height = 0, WindowStyle = 0, PositionX = -32000, PositionY = -32000
         });

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace SamirUninstaller.Services;
+namespace Rasura.Services;
 
 /// <summary>
 /// Windows Update leftovers, cleaned only with Windows' own mechanisms:
