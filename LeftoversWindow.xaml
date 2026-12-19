@@ -50,6 +50,8 @@
                     <TextBlock Text="{Binding SizeText}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,10,0"/>
                     <TextBlock x:Name="state" Text="{Binding StateText}" FontSize="12"
                                Foreground="{DynamicResource SuccessBrush}" Margin="0,0,6,0"/>
+                    <Button Style="{StaticResource LinkButton}" Visibility="{Binding LockerLinkVisibility}" Click="WhoLocks_Click"
+                            Margin="4,0,6,0" FontSize="12" Content="{Binding [LkWho], Source={x:Static s:Loc.Instance}}"/>
                 </StackPanel>
             </Grid>
             <DataTemplate.Triggers>

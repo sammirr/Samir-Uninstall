@@ -77,3 +77,13 @@ begin
     Exec(ExpandConstant('{sys}\schtasks.exe'), '/Delete /TN "Rasura Monitor" /F', '', SW_HIDE, ewWaitUntilTerminated, Code);
   end;
 end;
+
+// Uninstall: remove the "UpRoot" entries of the Explorer right-click menu (written by the app)
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RegDeleteKeyIncludingSubkeys(HKLM, 'Software\Classes\*\shell\UpRoot');
+    RegDeleteKeyIncludingSubkeys(HKLM, 'Software\Classes\Directory\shell\UpRoot');
+  end;
+end;

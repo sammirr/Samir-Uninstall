@@ -348,6 +348,20 @@ public partial class LeftoversWindow : Window
 
     private void Close_Click(object s, RoutedEventArgs e) => Close();
 
+    /// <summary>A leftover that couldn't be deleted: show who holds it, free it, and delete it now.</summary>
+    private void WhoLocks_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not LeftoverItem item || _deleting) return;
+        var win = new LockWindow(item.Path) { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        win.ShowDialog();
+        if (!File.Exists(item.Path) && !Directory.Exists(item.Path))
+        {
+            item.Error = "";
+            item.State = LeftoverState.Removed;
+            UpdateCounts();
+        }
+    }
+
     private void OpenBackup_Click(object s, RoutedEventArgs e)
     {
         if (_backupFolder != null && Directory.Exists(_backupFolder))

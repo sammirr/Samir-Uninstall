@@ -38,6 +38,11 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await LoadProgramsAsync();
+            if (PendingUninstallPath is { } path)
+            {
+                PendingUninstallPath = null;
+                await UninstallFromPathAsync(path);
+            }
             await AutoCheckForUpdateAsync();
         };
         Status("Ready");
@@ -109,6 +114,7 @@ public partial class MainWindow : Window
 
     private void OnLanguageChanged()
     {
+        Task.Run(ExplorerMenuService.Sync);   // the menu texts follow the language
         ApplyFilter();
         ProgramsGrid.Items.Refresh();
         RenderStatus();

@@ -13,6 +13,16 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.8 — "Who is using it?" and the Explorer menu
+- **Lock finder**: shows which programs keep a file or folder locked ("The file is open in another program") and frees it:
+  - finds them three ways: Windows Restart Manager, a scan of every open file handle of every program (also folder handles, e.g. a console whose current folder it is), and programs running from that file / folder
+  - per program: **End program** (or **Stop service**), **Unlock** (closes only its handles to that file — the program keeps running)
+  - **Unlock all**, **Unlock and delete** (Recycle Bin), **Delete at restart**
+  - safe: Windows' own processes are never touched; svchost / Explorer / dwm can only be unlocked, never ended; every handle is checked again right before it is closed; a handle whose query blocks (pipes) is skipped after 0.2 s instead of hanging
+- **Explorer right-click menu "UpRoot"** (files, shortcuts, programs, folders): **Remove with UpRoot** (finds the installed program the file / shortcut / folder belongs to and starts its normal removal; asks first when you clicked something deep inside a program, e.g. a game folder inside Steam) and **Unlock (who is using it?)**. On Windows 11 it is under "Show more options" (or Shift + right-click). Settings → General → Explorer menu turns it off; uninstalling UpRoot removes it
+- Leftovers that can't be deleted get a **Who is using it?** link
+- One UpRoot window per session: starting it again (or the right-click menu) hands the request to the open window
+
 ## New in 2.7 — Compact settings
 - Settings is one tidy card that fits on one screen: small group titles (General, Appearance, Tracking, Updates), 36 px rows with the name on the left and the control on the right; explanations moved to tooltips
 - On/off switches instead of checkboxes; language is a drop-down (easy to add more languages)

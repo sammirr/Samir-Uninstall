@@ -85,11 +85,14 @@ public class ProcessService
         "audiodg", "conhost", "SearchIndexer", "WmiPrvSE", "smartscreen", "SystemSettings", "ApplicationFrameHost"
     };
 
-    public static KillPolicy PolicyFor(ProcessRow row)
+    public static KillPolicy PolicyFor(ProcessRow row) => PolicyForName(row.Pid, row.Name);
+
+    /// <summary>The same rule for a process known by PID and name (exe name without ".exe").</summary>
+    public static KillPolicy PolicyForName(int pid, string name)
     {
-        if (row.Pid <= 4 || Blocked.Contains(row.Name)) return KillPolicy.Blocked;
-        if (row.Pid == Environment.ProcessId) return KillPolicy.Blocked;
-        if (Warned.Contains(row.Name)) return KillPolicy.Warn;
+        if (pid <= 4 || Blocked.Contains(name)) return KillPolicy.Blocked;
+        if (pid == Environment.ProcessId) return KillPolicy.Blocked;
+        if (Warned.Contains(name)) return KillPolicy.Warn;
         return KillPolicy.Allowed;
     }
 

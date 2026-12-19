@@ -28,6 +28,9 @@ public partial class ForcedWindow : Window
         NameBox.TextChanged += (_, _) => { if (NameBox.IsKeyboardFocusWithin) _nameEdited = true; ClearError(); };
     }
 
+    /// <summary>Filled in from the Explorer right-click menu.</summary>
+    public void Prefill(string folder, string? exe) => SetFolder(folder, exe);
+
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFolderDialog();

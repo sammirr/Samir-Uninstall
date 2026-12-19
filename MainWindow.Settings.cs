@@ -18,6 +18,7 @@ public partial class MainWindow
         SoundCheck.IsChecked = s.SoundEffects;
         AutoCheckBox.IsChecked = s.AutoCheckUpdates;
         AutoTrackCheck.IsChecked = s.AutoTrack;
+        ExplorerMenuCheck.IsChecked = s.ExplorerMenu;
         CheckButton.IsEnabled = UpdateService.Repo != null;
         RefreshSettingsTexts();
         InitThemeSection();
@@ -63,6 +64,18 @@ public partial class MainWindow
             menu.Items.Add(item);
         }
         menu.IsOpen = true;
+    }
+
+    // ── Explorer right-click menu ──
+    private async void ExplorerMenu_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_settingsLoading) return;
+        var s = AppSettings.Load();
+        s.ExplorerMenu = ExplorerMenuCheck.IsChecked == true;
+        AppSettings.Save(s);
+        ExplorerMenuCheck.IsEnabled = false;
+        try { await Task.Run(ExplorerMenuService.Sync); }
+        finally { ExplorerMenuCheck.IsEnabled = true; }
     }
 
     private void LogFolder_Click(object sender, RoutedEventArgs e)

@@ -66,17 +66,46 @@ public partial class App : Application
             return;
         }
 
-        // Keep the background monitor in line with the setting (creates/refreshes its logon task)
+        // Right-click "Unlock (who is using it?)": just that window, no main window
+        var unlockPath = SingleInstance.ArgValue(e.Args, ExplorerMenuService.UnlockArg);
+        if (unlockPath != null)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var lw = new LockWindow(unlockPath);
+            lw.Closed += (_, _) => Shutdown();
+            lw.Show();
+            lw.Activate();
+            return;
+        }
+
+        // One main window per session: a second start hands its request to the running UpRoot
+        var uninstallPath = SingleInstance.ArgValue(e.Args, ExplorerMenuService.UninstallArg);
+        if (!SingleInstance.TryBecomeMain())
+        {
+            bool handed = uninstallPath != null
+                ? SingleInstance.Send(SingleInstance.UninstallPath, uninstallPath)
+                : SingleInstance.Send(SingleInstance.Activate);
+            if (handed)
+            {
+                Shutdown();
+                return;
+            }
+            // The running UpRoot doesn't answer (hung or closing): open our own window after all
+        }
+
+        // Keep the background monitor and the Explorer menu in line with the settings
         Task.Run(() =>
         {
             LegacyMigration.RetireOldMonitor();
             try { RootGuard.RecoverSuspended(); } catch { }   // left behind by an UpRoot that was closed mid-uninstall
             MonitorManager.Sync();
+            ExplorerMenuService.Sync();
         });
 
-        // Splash → main window (no splash when animations are turned off)
-        var main = new MainWindow();
-        if (!ThemeService.AnimationsEnabled)
+        // Splash → main window (no splash when animations are turned off or when started from the right-click menu)
+        var main = new MainWindow { PendingUninstallPath = uninstallPath };
+        SingleInstance.Listen((cmd, arg) => main.Dispatcher.BeginInvoke(() => main.HandleRequest(cmd, arg)));
+        if (!ThemeService.AnimationsEnabled || uninstallPath != null)
         {
             MainWindow = main;
             ShutdownMode = ShutdownMode.OnMainWindowClose;

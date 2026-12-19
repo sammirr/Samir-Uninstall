@@ -661,6 +661,14 @@
                                 </DockPanel>
                             </Border>
 
+                            <Border Style="{StaticResource SetRow}" ToolTip="{Binding [SetExplorerMenuTip], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <CheckBox x:Name="ExplorerMenuCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="ExplorerMenu_Changed" Unchecked="ExplorerMenu_Changed"/>
+                                    <TextBlock Text="{Binding [SetExplorerMenu], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+
                             <!-- Appearance -->
                             <TextBlock Style="{StaticResource SetGroup}" Text="{Binding [AppearanceTitle], Source={x:Static s:Loc.Instance}}"/>
                             <Border x:Name="ThemeHeader" Style="{StaticResource SetRow}" Cursor="Hand" Focusable="True"

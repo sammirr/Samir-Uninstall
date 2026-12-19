@@ -96,6 +96,7 @@ public class LeftoverItem : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new(nameof(State)));
             PropertyChanged?.Invoke(this, new(nameof(StateText)));
             PropertyChanged?.Invoke(this, new(nameof(IsPending)));
+            PropertyChanged?.Invoke(this, new(nameof(LockerLinkVisibility)));
         }
     }
 
@@ -103,6 +104,14 @@ public class LeftoverItem : INotifyPropertyChanged
     public string Error { get; set; } = "";
 
     public bool IsPending => _state == LeftoverState.Pending;
+
+    /// <summary>A file / folder that couldn't be deleted now: "Who is using it?" can free it.</summary>
+    public bool CanFindLocker => _state is LeftoverState.Failed or LeftoverState.AfterRestart &&
+                                 Kind is LeftoverKind.File or LeftoverKind.Folder or LeftoverKind.Shortcut &&
+                                 !Error.Contains(Loc.T("E_ProtectedPath"), StringComparison.Ordinal);   // protected: never deleted anyway
+
+    public System.Windows.Visibility LockerLinkVisibility =>
+        CanFindLocker ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
     public string StateText => _state switch
     {
