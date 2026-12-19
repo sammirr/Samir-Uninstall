@@ -258,7 +258,7 @@ public sealed class Loc : INotifyPropertyChanged
         // Settings / updates
         ["Settings"] = ("⚙  Settings", "⚙  Ayarlar"),
         ["SettingsTitle"] = ("Settings", "Ayarlar"),
-        ["UpdTitle"] = ("Updates", "Yeniləmələr"),
+        ["UpdTitle"] = ("UPDATES", "YENİLƏMƏLƏR"),
         ["UpdCurrent"] = ("Current version: {0}", "Cari versiya: {0}"),
         ["UpdSource"] = ("Update source: github.com/{0}", "Yeniləmə mənbəyi: github.com/{0}"),
         ["UpdAuto"] = ("Check for updates automatically at startup", "Açılışda yeniləmələri avtomatik yoxla"),
@@ -643,8 +643,21 @@ public sealed class Loc : INotifyPropertyChanged
         ["E_RebootSchedule"] = ("could not be deleted now or scheduled for restart ({0})", "indi silinmədi və yenidən başlatmaya da planlaşdırıla bilmədi ({0})"),
         ["E_RegBackup"] = ("registry backup failed — not deleted", "registry yedəklənmədi — silinmədi"),
 
+        // ── 2.7: compact settings ──
+        ["SetGeneral"] = ("GENERAL", "ÜMUMİ"),
+        ["SetTracking"] = ("TRACKING", "İZLƏMƏ"),
+        ["SetLogs"] = ("Log folder", "Log qovluğu"),
+        ["ThemeWinAccentShort"] = ("Windows accent colour", "Windows vurğu rəngi"),
+        ["ThemeAnimShort"] = ("Animations", "Animasiyalar"),
+        ["UpdAutoShort"] = ("Check automatically", "Avtomatik yoxla"),
+        ["UpdCheckShort"] = ("Check now", "İndi yoxla"),
+        ["UpdInstallShort"] = ("Download and install", "Endir və quraşdır"),
+        ["UpdCurrentShort"] = ("Version {0}", "Versiya {0}"),
+        ["AtShortOn"] = ("● running", "● işləyir"),
+        ["AtShortStarting"] = ("● starting…", "● başlayır…"),
+
         // ── 2.6: appearance ──
-        ["AppearanceTitle"] = ("Appearance", "Görünüş"),
+        ["AppearanceTitle"] = ("APPEARANCE", "GÖRÜNÜŞ"),
         ["ThemeLabel"] = ("Theme", "Mövzu"),
         ["ThemeOpenTip"] = ("Click to choose a theme", "Mövzu seçmək üçün klikləyin"),
         ["ThemeWinAccent"] = ("Use the Windows accent colour", "Vurğu rəngini Windows-dan götür"),

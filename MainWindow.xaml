@@ -639,130 +639,121 @@
             <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel MaxWidth="640" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding [NavSettings], Source={x:Static s:Loc.Instance}}" FontSize="22"
-                               FontWeight="SemiBold" Margin="0,0,0,16"/>
+                               FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-                    <!-- Appearance: theme (opens on click), Windows accent, animations -->
-                    <Border x:Name="AppearanceCard" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Margin="0,0,0,12">
+                    <!-- One compact card: small group titles, 36 px rows (name left, control right), hints as tooltips -->
+                    <Border x:Name="SettingsCard" Background="{DynamicResource PanelBrush}" CornerRadius="9" MaxWidth="520"
+                            HorizontalAlignment="Left" MinWidth="460" Padding="0,0,0,4">
                         <StackPanel>
-                            <TextBlock Text="{Binding [AppearanceTitle], Source={x:Static s:Loc.Instance}}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="16,14,16,6"/>
-
-                            <!-- Collapsed: one line with the current theme -->
-                            <Border x:Name="ThemeHeader" Background="Transparent" CornerRadius="6" Margin="8,0,8,0" Padding="8,8"
-                                    Cursor="Hand" MouseLeftButtonUp="ThemeHeader_Click" Focusable="True" KeyDown="ThemeHeader_KeyDown"
-                                    ToolTip="{Binding [ThemeOpenTip], Source={x:Static s:Loc.Instance}}">
+                            <!-- General -->
+                            <TextBlock Style="{StaticResource SetGroup}" Text="{Binding [SetGeneral], Source={x:Static s:Loc.Instance}}"/>
+                            <Border Style="{StaticResource SetRow}">
                                 <DockPanel>
-                                    <TextBlock x:Name="ThemeChevron" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE70D;"
-                                               FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
-                                               RenderTransformOrigin="0.5,0.5">
-                                        <TextBlock.RenderTransform><RotateTransform x:Name="ThemeChevronRotate" Angle="0"/></TextBlock.RenderTransform>
-                                    </TextBlock>
-                                    <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE790;" FontSize="15"
-                                               Foreground="{DynamicResource BrandBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding [ThemeLabel], Source={x:Static s:Loc.Instance}}"
-                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <Border x:Name="ThemeSwatch" DockPanel.Dock="Left" Width="36" Height="20" CornerRadius="4"
-                                            ClipToBounds="True" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <TextBlock x:Name="ThemeNameText" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button x:Name="LangButton" DockPanel.Dock="Right" Style="{StaticResource DropButton}" Click="LangButton_Click"/>
+                                    <TextBlock Text="{Binding [LanguageTitle], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource SetRow}" ToolTip="{Binding [SoundEnable], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <CheckBox x:Name="SoundCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="Sound_Changed" Unchecked="Sound_Changed"/>
+                                    <TextBlock Text="{Binding [SoundTitle], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
                                 </DockPanel>
                             </Border>
 
-                            <!-- Opened: the theme cards -->
+                            <!-- Appearance -->
+                            <TextBlock Style="{StaticResource SetGroup}" Text="{Binding [AppearanceTitle], Source={x:Static s:Loc.Instance}}"/>
+                            <Border x:Name="ThemeHeader" Style="{StaticResource SetRow}" Cursor="Hand" Focusable="True"
+                                    MouseLeftButtonUp="ThemeHeader_Click" KeyDown="ThemeHeader_KeyDown" ToolTip="{Binding [ThemeOpenTip], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <TextBlock x:Name="ThemeChevron" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Text="&#xE70D;"
+                                               FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                               Margin="8,0,0,0" RenderTransformOrigin="0.5,0.5">
+                                        <TextBlock.RenderTransform><RotateTransform x:Name="ThemeChevronRotate" Angle="0"/></TextBlock.RenderTransform>
+                                    </TextBlock>
+                                    <Ellipse x:Name="ThemeDot" DockPanel.Dock="Right" Width="12" Height="12" VerticalAlignment="Center"
+                                             Fill="{DynamicResource BrandBrush}" Margin="8,0,0,0"/>
+                                    <TextBlock x:Name="ThemeNameText" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedBrush}"/>
+                                    <TextBlock Text="{Binding [ThemeLabel], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
                             <Border x:Name="ThemeBody" Height="0" ClipToBounds="True">
-                                <StackPanel x:Name="ThemeBodyContent" Margin="16,8,16,6" VerticalAlignment="Top">
-                                    <UniformGrid x:Name="ThemeGrid" Columns="4"/>
+                                <StackPanel x:Name="ThemeBodyContent" Margin="14,4,14,8" VerticalAlignment="Top">
+                                    <WrapPanel x:Name="ThemeGrid"/>
                                     <TextBlock x:Name="ThemeAccentNote" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"
-                                               Margin="2,6,0,4" Visibility="Collapsed"
-                                               Text="{Binding [ThemeAccentNote], Source={x:Static s:Loc.Instance}}"/>
+                                               FontSize="11.5" Margin="0,4,0,0" Visibility="Collapsed" Text="{Binding [ThemeAccentNote], Source={x:Static s:Loc.Instance}}"/>
                                 </StackPanel>
                             </Border>
+                            <Border Style="{StaticResource SetRow}" ToolTip="{Binding [ThemeAccentNote], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <CheckBox x:Name="WinAccentCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="WinAccent_Changed" Unchecked="WinAccent_Changed"/>
+                                    <TextBlock Text="{Binding [ThemeWinAccentShort], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <Border Style="{StaticResource SetRow}" ToolTip="{Binding [ThemeAnimations], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <CheckBox x:Name="AnimCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="Anim_Changed" Unchecked="Anim_Changed"/>
+                                    <TextBlock Text="{Binding [ThemeAnimShort], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
 
-                            <StackPanel Margin="16,8,16,14">
-                                <CheckBox x:Name="WinAccentCheck" Checked="WinAccent_Changed" Unchecked="WinAccent_Changed" Margin="0,0,0,8"
-                                          Content="{Binding [ThemeWinAccent], Source={x:Static s:Loc.Instance}}"/>
-                                <CheckBox x:Name="AnimCheck" Checked="Anim_Changed" Unchecked="Anim_Changed"
-                                          Content="{Binding [ThemeAnimations], Source={x:Static s:Loc.Instance}}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
+                            <!-- Tracking -->
+                            <TextBlock Style="{StaticResource SetGroup}" Text="{Binding [SetTracking], Source={x:Static s:Loc.Instance}}"/>
+                            <Border Style="{StaticResource SetRow}" ToolTip="{Binding [AtHint], Source={x:Static s:Loc.Instance}}">
+                                <DockPanel>
+                                    <CheckBox x:Name="AutoTrackCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="AutoTrack_Changed" Unchecked="AutoTrack_Changed"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding [AtTitle], Source={x:Static s:Loc.Instance}}"/>
+                                        <TextBlock x:Name="AutoTrackSettingsStatus" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource MutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
-                    <!-- Language -->
-                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="{Binding [LanguageTitle], Source={x:Static s:Loc.Instance}}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                            <RadioButton x:Name="LangEn" GroupName="lang" Content="English" Checked="Lang_Checked"/>
-                            <RadioButton x:Name="LangAz" GroupName="lang" Content="Azərbaycanca" Checked="Lang_Checked"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Sound -->
-                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="{Binding [SoundTitle], Source={x:Static s:Loc.Instance}}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                            <CheckBox x:Name="SoundCheck" Checked="Sound_Changed" Unchecked="Sound_Changed"
-                                      Content="{Binding [SoundEnable], Source={x:Static s:Loc.Instance}}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Automatic tracking -->
-                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="{Binding [AtTitle], Source={x:Static s:Loc.Instance}}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <TextBlock Text="{Binding [AtHint], Source={x:Static s:Loc.Instance}}" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,10"/>
-                            <CheckBox x:Name="AutoTrackCheck" Checked="AutoTrack_Changed" Unchecked="AutoTrack_Changed"
-                                      Content="{Binding [AtEnable], Source={x:Static s:Loc.Instance}}"/>
-                            <TextBlock x:Name="AutoTrackSettingsStatus" Margin="0,8,0,0" Foreground="{DynamicResource MutedBrush}"/>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Updates -->
-                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="{Binding [UpdTitle], Source={x:Static s:Loc.Instance}}"
-                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                            <TextBlock x:Name="CurrentVersionText"/>
-                            <TextBlock x:Name="SourceText" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,12"/>
-                            <CheckBox x:Name="AutoCheckBox" Margin="0,0,0,14"
-                                      Content="{Binding [UpdAuto], Source={x:Static s:Loc.Instance}}"
-                                      Checked="AutoCheckBox_Changed" Unchecked="AutoCheckBox_Changed"/>
-                            <StackPanel Orientation="Horizontal">
-                                <Button x:Name="CheckButton" Click="Check_Click" Style="{StaticResource AccentButton}"
-                                        Content="{Binding [UpdCheck], Source={x:Static s:Loc.Instance}}"/>
-                                <Button x:Name="InstallButton" Click="Install_Click" Visibility="Collapsed"
-                                        Style="{StaticResource AccentButton}" Background="{DynamicResource SuccessBrush}"
-                                        BorderBrush="{DynamicResource SuccessBrush}"
-                                        Content="{Binding [UpdInstall], Source={x:Static s:Loc.Instance}}"/>
-                            </StackPanel>
-                            <ProgressBar x:Name="DownloadProgress" Height="6" Margin="0,12,0,0" Visibility="Collapsed"
+                            <!-- Updates -->
+                            <TextBlock Style="{StaticResource SetGroup}" Text="{Binding [UpdTitle], Source={x:Static s:Loc.Instance}}"/>
+                            <Border Style="{StaticResource SetRow}">
+                                <DockPanel>
+                                    <CheckBox x:Name="AutoCheckBox" DockPanel.Dock="Right" Style="{StaticResource Toggle}"
+                                              Checked="AutoCheckBox_Changed" Unchecked="AutoCheckBox_Changed"/>
+                                    <TextBlock Text="{Binding [UpdAutoShort], Source={x:Static s:Loc.Instance}}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="UpdateRow" Style="{StaticResource SetRow}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="InstallButton" Style="{StaticResource LinkButton}" Click="Install_Click"
+                                                Visibility="Collapsed" Margin="0,0,14,0" Foreground="{DynamicResource SuccessBrush}"
+                                                Content="{Binding [UpdInstallShort], Source={x:Static s:Loc.Instance}}"/>
+                                        <Button x:Name="CheckButton" Style="{StaticResource LinkButton}" Click="Check_Click"
+                                                Content="{Binding [UpdCheckShort], Source={x:Static s:Loc.Instance}}"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="UpdateStatusText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource MutedBrush}"/>
+                                </DockPanel>
+                            </Border>
+                            <ProgressBar x:Name="DownloadProgress" Height="3" Margin="14,0,14,4" Visibility="Collapsed"
                                          Minimum="0" Maximum="100" Foreground="{DynamicResource SuccessBrush}"
                                          Background="{DynamicResource RowBrush}" BorderThickness="0"/>
-                            <TextBlock x:Name="UpdateStatusText" Margin="0,10,0,0" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource MutedBrush}"/>
-                            <TextBlock x:Name="NotesText" Margin="0,8,0,0" TextWrapping="Wrap" MaxHeight="160"
+                            <TextBlock x:Name="NotesText" Margin="14,2,14,8" TextWrapping="Wrap" MaxHeight="160" FontSize="11.5"
                                        Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed"/>
-                        </StackPanel>
-                    </Border>
 
-                    <!-- About -->
-                    <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="16">
-                        <DockPanel>
-                            <Image x:Name="AboutLogo" Source="pack://application:,,,/logo.png" Width="56" Height="56" DockPanel.Dock="Left" Margin="0,0,14,0"/>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="AboutVersionText" FontSize="15" FontWeight="SemiBold"/>
-                                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="{Binding [AboutText], Source={x:Static s:Loc.Instance}}"/>
-                            </StackPanel>
-                        </DockPanel>
+                            <!-- About (one line) -->
+                            <Border Style="{StaticResource SetRow}" Margin="0,6,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="LogFolder_Click"
+                                            Content="{Binding [SetLogs], Source={x:Static s:Loc.Instance}}"/>
+                                    <Image x:Name="AboutLogo" DockPanel.Dock="Left" Source="pack://application:,,,/logo.png"
+                                           Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="AboutVersionText" VerticalAlignment="Center" FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource MutedBrush}" ToolTip="{Binding [AboutText], Source={x:Static s:Loc.Instance}}"/>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </ScrollViewer>

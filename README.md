@@ -13,6 +13,12 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.7 — Compact settings
+- Settings is one tidy card that fits on one screen: small group titles (General, Appearance, Tracking, Updates), 36 px rows with the name on the left and the control on the right; explanations moved to tooltips
+- On/off switches instead of checkboxes; language is a drop-down (easy to add more languages)
+- Theme: the line opens 12 small colour dots (name on hover) instead of big cards
+- Tracking shows a short coloured status (● running); updates are one line with "Check now"; About is a single line with "Log folder"
+
 ## New in 2.6 — Themes
 - **Settings → Appearance → Theme**: one line shows the current theme (small preview + name); click it and 12 theme cards slide open — click one and the whole app changes colour with a soft cross-fade, then the list closes by itself (also on Esc or a click elsewhere). Graphite Mint (the original look) stays the default, value for value
 - Themes: Graphite Mint, Midnight Indigo, Obsidian Amber, Slate Ice, Carbon Crimson, Forest Moss, Royal Plum, Ocean Teal, Desert Sand, Steel Blue, Mono Pro, Neon Lime — all dark and easy on the eyes; text contrast is checked for every theme (unit test)

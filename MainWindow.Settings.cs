@@ -7,6 +7,7 @@ namespace UpRoot.Views;
 public partial class MainWindow
 {
     private UpdateInfo? _update;
+    private bool _updateResultShown;   // a check result is on screen (don't overwrite it with the version line)
     private bool _settingsLoading = true;
 
     private void InitSettingsPage()
@@ -14,7 +15,6 @@ public partial class MainWindow
         _settingsLoading = true;
         var s = AppSettings.Load();
 
-        (Loc.Instance.Language == "az" ? LangAz : LangEn).IsChecked = true;
         SoundCheck.IsChecked = s.SoundEffects;
         AutoCheckBox.IsChecked = s.AutoCheckUpdates;
         AutoTrackCheck.IsChecked = s.AutoTrack;
@@ -27,17 +27,53 @@ public partial class MainWindow
 
     private void RefreshSettingsTexts()
     {
-        CurrentVersionText.Text = Loc.F("UpdCurrent", UpdateService.CurrentVersionText);
-        SourceText.Text = UpdateService.Repo is { } repo ? Loc.F("UpdSource", repo) : Loc.T("UpdNoRepo");
-        AboutVersionText.Text = "UpRoot " + UpdateService.CurrentVersionText;
+        LangButton.Content = LanguageName(Loc.Instance.Language);
+        UpdateRow.ToolTip = UpdateService.Repo is { } repo ? Loc.F("UpdSource", repo) : Loc.T("UpdNoRepo");
+        AboutVersionText.Text = $"UpRoot {UpdateService.CurrentVersionText}  ·  {Loc.T("CreatedBySamir")}";
         if (_update != null) ShowUpdate(_update);
+        else if (!_updateResultShown) UpdateStatusText.Text = Loc.F("UpdCurrentShort", UpdateService.CurrentVersionText);
     }
 
-    // ── Language ──
-    private void Lang_Checked(object sender, RoutedEventArgs e)
+    // ── Language (drop-down: a menu under the button; more languages = one more entry here) ──
+    private static readonly (string code, string name)[] Languages = { ("az", "Azərbaycan"), ("en", "English") };
+
+    private static string LanguageName(string code) =>
+        Languages.FirstOrDefault(l => l.code == code).name ?? code;
+
+    private void LangButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_settingsLoading) return;
-        Loc.Instance.SetLanguage(sender == LangAz ? "az" : "en");
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = LangButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            MinWidth = LangButton.ActualWidth
+        };
+        foreach (var (code, name) in Languages)
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = name,
+                Tag = code == Loc.Instance.Language ? "\uE73E" : ""   // ✓ in the icon column
+            };
+            item.Click += (_, _) =>
+            {
+                if (code != Loc.Instance.Language) Loc.Instance.SetLanguage(code);
+                LangButton.Content = LanguageName(code);
+            };
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private void LogFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dir = System.IO.Path.Combine(Logger.DataRoot, "Logs");
+            System.IO.Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) { Logger.Error("Open log folder: " + ex.Message); }
     }
 
     // ── Sound ──
@@ -80,8 +116,10 @@ public partial class MainWindow
         bool on = AppSettings.Load().AutoTrack;
         bool running = MonitorManager.IsRunning;
         var text = !on ? Loc.T("AtStatusOff") : running ? Loc.T("AtStatusOn") : Loc.T("AtStatusStarting");
-        AutoTrackSettingsStatus.Text = text;
         AutoTrackStatusText.Text = text;
+        // Settings row: a short coloured status next to the name
+        AutoTrackSettingsStatus.Text = !on ? "" : running ? Loc.T("AtShortOn") : Loc.T("AtShortStarting");
+        AutoTrackSettingsStatus.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, running ? "SuccessBrush" : "MutedBrush");
         AutoTrackStatusText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, on && running ? "SuccessBrush" : "MutedBrush");
     }
 
@@ -126,6 +164,7 @@ public partial class MainWindow
         InstallButton.Visibility = Visibility.Collapsed;
         NotesText.Visibility = Visibility.Collapsed;
         UpdateStatusText.Text = Loc.T("UpdChecking");
+        _updateResultShown = true;
 
         try
         {
