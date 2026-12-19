@@ -211,7 +211,7 @@ public partial class MainWindow
         GuardEmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         GuardStatusText.Text = entries.Count == 0 ? "" :
             MonitorManager.IsRunning ? Loc.T("GuardStatusOn") : Loc.T("GuardStatusStarting");
-        GuardStatusText.Foreground = (Brush)FindResource(MonitorManager.IsRunning ? "SuccessBrush" : "MutedBrush");
+        GuardStatusText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, MonitorManager.IsRunning ? "SuccessBrush" : "MutedBrush");
 
         _cdmLoading = true;
         BnCdmCheck.IsChecked = RootGuard.WindowsSuggestedAppsBlocked;

@@ -89,6 +89,13 @@ public partial class MainWindow : Window
 
     private static void AnimatePageIn(FrameworkElement page)
     {
+        if (!ThemeService.AnimationsEnabled)
+        {
+            page.BeginAnimation(OpacityProperty, null);
+            page.Opacity = 1;
+            page.RenderTransform = null;
+            return;
+        }
         var shift = new System.Windows.Media.TranslateTransform(0, 14);
         page.RenderTransform = shift;
         var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };

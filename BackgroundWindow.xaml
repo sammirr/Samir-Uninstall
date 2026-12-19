@@ -18,9 +18,9 @@
                     ToolTip="F5" Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
             <StackPanel>
                 <TextBlock x:Name="HeaderText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                <TextBlock Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                            Text="{Binding [BgHint], Source={x:Static s:Loc.Instance}}"/>
-                <TextBlock x:Name="ActionText" Foreground="{StaticResource BrandBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                <TextBlock x:Name="ActionText" Foreground="{DynamicResource BrandBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
                            Visibility="Collapsed"/>
             </StackPanel>
         </DockPanel>
@@ -36,7 +36,7 @@
                                     <Image Source="{Binding Icon}" Width="18" Height="18" Margin="0,0,8,0"/>
                                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                               Foreground="{StaticResource MutedBrush}"/>
+                                               Foreground="{DynamicResource MutedBrush}"/>
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -46,10 +46,10 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock x:Name="t" Text="{Binding CategoryText}" FontWeight="SemiBold"
-                                           Foreground="{StaticResource WarnBrush}"/>
+                                           Foreground="{DynamicResource WarnBrush}"/>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsSuspicious}" Value="True">
-                                        <Setter TargetName="t" Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                        <Setter TargetName="t" Property="Foreground" Value="{DynamicResource DangerBrush}"/>
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
@@ -69,7 +69,7 @@
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="15"
-                       Foreground="{StaticResource SuccessBrush}" IsHitTestVisible="False" Visibility="Collapsed"
+                       Foreground="{DynamicResource SuccessBrush}" IsHitTestVisible="False" Visibility="Collapsed"
                        Text="{Binding [BgEmpty], Source={x:Static s:Loc.Instance}}"/>
         </Grid>
 
@@ -83,7 +83,7 @@
                 <Button x:Name="RemoveButton" Click="Remove_Click" Style="{StaticResource DangerButton}" Margin="0"
                         Content="{Binding [BgRemove], Source={x:Static s:Loc.Instance}}"/>
             </StackPanel>
-            <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis"/>
         </DockPanel>
     </Grid>

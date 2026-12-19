@@ -41,6 +41,7 @@ public partial class SplashWindow : Window
     public SplashWindow()
     {
         InitializeComponent();
+        ApplyThemeColors();
         VersionText.Text = "v" + UpdateService.CurrentVersionText;
         PrefixText.Text = Loc.T("CreatedByPrefix");
         SuffixText.Text = Loc.T("CreatedBySuffix");
@@ -49,6 +50,17 @@ public partial class SplashWindow : Window
 
         Loaded += (_, _) => Animate();
         MouseLeftButtonDown += (_, _) => Finish();
+    }
+
+    /// <summary>The glows and the card's inner light follow the colour theme (the original mint stays exact).</summary>
+    private void ApplyThemeColors()
+    {
+        var t = ThemeService.Current;
+        if (t.Id == ThemeMath.DefaultId && ThemeService.CurrentBrand == t.Brand) return;
+        var brand = ThemeService.CurrentBrand;
+        NameGlow.Color = ThemeService.ToColor(ThemeMath.Mix(brand, t.Bg, 0.35));
+        SamirGlow.Color = ThemeService.ToColor(brand);
+        CardGlowInner.Color = ThemeService.ToColor(ThemeMath.Mix(t.Bg, brand, 0.08));
     }
 
     private void Animate()

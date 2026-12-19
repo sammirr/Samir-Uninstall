@@ -57,7 +57,7 @@ public sealed class TrayIcon : IDisposable
     private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     private readonly HwndSource _host;
-    private readonly IntPtr _icon;
+    private IntPtr _icon;
     private readonly uint _taskbarCreated;
     private string _tip;
     private bool _added;
@@ -75,9 +75,7 @@ public sealed class TrayIcon : IDisposable
         _host.AddHook(WndProc);
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
 
-        var small = new IntPtr[1];
-        var exe = Environment.ProcessPath ?? "";
-        if (exe != "" && ExtractIconEx(exe, 0, null, small, 1) > 0) _icon = small[0];
+        _icon = ExeIcon();
 
         Add();
     }
@@ -107,6 +105,28 @@ public sealed class TrayIcon : IDisposable
         if (!_added) return;
         var d = Data(NIF_TIP);
         Shell_NotifyIcon(NIM_MODIFY, ref d);
+    }
+
+    /// <summary>The program's own (mint) small icon, or IntPtr.Zero. The caller owns the handle.</summary>
+    public static IntPtr ExeIcon()
+    {
+        var small = new IntPtr[1];
+        var exe = Environment.ProcessPath ?? "";
+        return exe != "" && ExtractIconEx(exe, 0, null, small, 1) > 0 ? small[0] : IntPtr.Zero;
+    }
+
+    /// <summary>Replaces the icon (theme colour). Takes ownership of the handle.</summary>
+    public void SetIcon(IntPtr icon)
+    {
+        if (icon == IntPtr.Zero) return;
+        var old = _icon;
+        _icon = icon;
+        if (_added)
+        {
+            var d = Data(NIF_ICON);
+            Shell_NotifyIcon(NIM_MODIFY, ref d);
+        }
+        if (old != IntPtr.Zero) DestroyIcon(old);
     }
 
     /// <summary>Shows a Windows notification next to the icon.</summary>

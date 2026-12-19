@@ -5,10 +5,10 @@
         ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="CenterScreen">
     <!-- Opening animation: the neon bin opens its lid, apps and folders are tossed in,
          the bin fills up (= the logo), then "UpRoot" and "Created by Samir" appear. Click to skip. -->
-    <Border x:Name="Root" CornerRadius="28" BorderBrush="#1F3330" BorderThickness="1" Opacity="0">
+    <Border x:Name="Root" CornerRadius="28" BorderBrush="{DynamicResource SplashBorderBrush}" BorderThickness="1" Opacity="0">
         <Border.Background>
-            <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.75" RadiusY="0.75">
-                <GradientStop Color="#132022" Offset="0"/>
+            <RadialGradientBrush x:Name="CardGlow" Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.75" RadiusY="0.75">
+                <GradientStop x:Name="CardGlowInner" Color="#132022" Offset="0"/>
                 <GradientStop Color="#06090A" Offset="1"/>
             </RadialGradientBrush>
         </Border.Background>
@@ -82,13 +82,13 @@
                         </Canvas>
                         <!-- app tile -->
                         <Rectangle Canvas.Left="44" Canvas.Top="30" Width="14" Height="14" RadiusX="3.5" RadiusY="3.5"
-                                   Fill="#0D0D18" Stroke="#5DCAA5" StrokeThickness="2.2">
+                                   Fill="#0D0D18" Stroke="{DynamicResource BrandBrush}" StrokeThickness="2.2">
                             <Rectangle.RenderTransform>
                                 <RotateTransform Angle="-10" CenterX="7" CenterY="7"/>
                             </Rectangle.RenderTransform>
                         </Rectangle>
                         <!-- sparkle -->
-                        <Path Data="M76,0 l2,5 l5,2 l-5,2 l-2,5 l-2,-5 l-5,-2 l5,-2 Z" Fill="#5DCAA5"/>
+                        <Path Data="M76,0 l2,5 l5,2 l-5,2 l-2,5 l-2,-5 l-5,-2 l5,-2 Z" Fill="{DynamicResource BrandBrush}"/>
                         <Ellipse Canvas.Left="82" Canvas.Top="16" Width="4" Height="4" Fill="#FAC775"/>
                     </Canvas>
 
@@ -97,8 +97,8 @@
 
                     <!-- Body -->
                     <Path Data="M24,42 H76 L71,86 Q70,91 65,91 H35 Q30,91 29,86 Z"
-                          Fill="#090D0C" Stroke="#5DCAA5" StrokeThickness="3.4" StrokeLineJoin="Round"/>
-                    <Path Data="M42,55 V80 M50,55 V80 M58,55 V80" Stroke="#5DCAA5" StrokeThickness="3"
+                          Fill="#090D0C" Stroke="{DynamicResource BrandBrush}" StrokeThickness="3.4" StrokeLineJoin="Round"/>
+                    <Path Data="M42,55 V80 M50,55 V80 M58,55 V80" Stroke="{DynamicResource BrandBrush}" StrokeThickness="3"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.75"/>
 
                     <!-- Lid (hinged on the left end) -->
@@ -107,8 +107,8 @@
                             <RotateTransform x:Name="LidRotate" Angle="0" CenterX="22" CenterY="39"/>
                         </Canvas.RenderTransform>
                         <Rectangle Canvas.Left="22" Canvas.Top="36" Width="56" Height="6" RadiusX="3" RadiusY="3"
-                                   Fill="#090D0C" Stroke="#5DCAA5" StrokeThickness="3.4"/>
-                        <Path Data="M40,36 V32 Q40,30 42,30 H58 Q60,30 60,32 V36" Stroke="#5DCAA5" StrokeThickness="3.2"
+                                   Fill="#090D0C" Stroke="{DynamicResource BrandBrush}" StrokeThickness="3.4"/>
+                        <Path Data="M40,36 V32 Q40,30 42,30 H58 Q60,30 60,32 V36" Stroke="{DynamicResource BrandBrush}" StrokeThickness="3.2"
                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                     </Canvas>
                 </Canvas>
@@ -116,30 +116,30 @@
 
             <!-- ── Name ── -->
             <TextBlock x:Name="NameText" Grid.Row="1" Text="UpRoot" FontFamily="Segoe UI" FontSize="34"
-                       FontWeight="SemiBold" Foreground="#EAF7F2" HorizontalAlignment="Center" Opacity="0">
+                       FontWeight="SemiBold" Foreground="{DynamicResource TitleBrush}" HorizontalAlignment="Center" Opacity="0">
                 <TextBlock.RenderTransform>
                     <TranslateTransform x:Name="NameShift" Y="8"/>
                 </TextBlock.RenderTransform>
                 <TextBlock.Effect>
-                    <DropShadowEffect Color="#1D9E75" BlurRadius="18" ShadowDepth="0" Opacity="0.9"/>
+                    <DropShadowEffect x:Name="NameGlow" Color="#1D9E75" BlurRadius="18" ShadowDepth="0" Opacity="0.9"/>
                 </TextBlock.Effect>
             </TextBlock>
 
             <!-- ── Created by Samir (the name is "written" like a signature) ── -->
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
-                <TextBlock x:Name="PrefixText" FontFamily="Segoe UI" FontSize="14" Foreground="#9FB3AE"
+                <TextBlock x:Name="PrefixText" FontFamily="Segoe UI" FontSize="14" Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Center" Margin="0,0,8,0" Opacity="0"/>
                 <TextBlock x:Name="SamirText" Text="Samir" FontFamily="Segoe Script, Brush Script MT, Lucida Handwriting"
-                           FontSize="24" Foreground="#CFF5E8" VerticalAlignment="Center" Opacity="0">
+                           FontSize="24" Foreground="{DynamicResource SoftTextBrush}" VerticalAlignment="Center" Opacity="0">
                     <TextBlock.Effect>
-                        <DropShadowEffect Color="#5DCAA5" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/>
+                        <DropShadowEffect x:Name="SamirGlow" Color="#5DCAA5" BlurRadius="10" ShadowDepth="0" Opacity="0.7"/>
                     </TextBlock.Effect>
                 </TextBlock>
-                <TextBlock x:Name="SuffixText" FontFamily="Segoe UI" FontSize="14" Foreground="#9FB3AE"
+                <TextBlock x:Name="SuffixText" FontFamily="Segoe UI" FontSize="14" Foreground="{DynamicResource MutedBrush}"
                            VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0"/>
             </StackPanel>
 
-            <TextBlock x:Name="VersionText" Grid.Row="3" FontFamily="Segoe UI" FontSize="12" Foreground="#4E7A70"
+            <TextBlock x:Name="VersionText" Grid.Row="3" FontFamily="Segoe UI" FontSize="12" Foreground="{DynamicResource CreditBrush}"
                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Opacity="0"/>
         </Grid>
     </Border>

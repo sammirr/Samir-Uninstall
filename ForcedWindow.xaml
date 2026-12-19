@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterOwner" Style="{StaticResource DarkWindow}">
     <StackPanel Margin="20">
         <TextBlock Text="{Binding [ForcedTitle], Source={x:Static s:Loc.Instance}}" FontSize="20" FontWeight="SemiBold"/>
-        <TextBlock Text="{Binding [ForcedHint], Source={x:Static s:Loc.Instance}}" Foreground="{StaticResource MutedBrush}"
+        <TextBlock Text="{Binding [ForcedHint], Source={x:Static s:Loc.Instance}}" Foreground="{DynamicResource MutedBrush}"
                    TextWrapping="Wrap" Margin="0,6,0,18"/>
 
         <TextBlock Text="{Binding [ForcedFolder], Source={x:Static s:Loc.Instance}}" Margin="0,0,0,6"/>
@@ -23,7 +23,7 @@
         <TextBlock Text="{Binding [ForcedName], Source={x:Static s:Loc.Instance}}" Margin="0,0,0,6"/>
         <TextBox x:Name="NameBox" Margin="0,0,0,8"/>
 
-        <TextBlock x:Name="ErrorText" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
                    Visibility="Collapsed"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

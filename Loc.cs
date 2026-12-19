@@ -642,6 +642,16 @@ public sealed class Loc : INotifyPropertyChanged
                               "UpRoot hələ işləyir (silir və ya qalıqları seçməyinizi gözləyir).\n\nYenə də bağlansın? Proqramın öz silicisi işləməyə davam edəcək, amma qalıqlar silinməyəcək."),
         ["E_RebootSchedule"] = ("could not be deleted now or scheduled for restart ({0})", "indi silinmədi və yenidən başlatmaya da planlaşdırıla bilmədi ({0})"),
         ["E_RegBackup"] = ("registry backup failed — not deleted", "registry yedəklənmədi — silinmədi"),
+
+        // ── 2.6: appearance ──
+        ["AppearanceTitle"] = ("Appearance", "Görünüş"),
+        ["ThemeLabel"] = ("Theme", "Mövzu"),
+        ["ThemeOpenTip"] = ("Click to choose a theme", "Mövzu seçmək üçün klikləyin"),
+        ["ThemeWinAccent"] = ("Use the Windows accent colour", "Vurğu rəngini Windows-dan götür"),
+        ["ThemeAccentNote"] = ("The accent colour comes from Windows — the theme gives the background colours.",
+                               "Vurğu rəngi Windows-dan gəlir — mövzu fon rənglərini verir."),
+        ["ThemeAnimations"] = ("Animations (opening animation, page and list effects, theme cross-fade)",
+                               "Animasiyalar (açılış animasiyası, səhifə və siyahı effektləri, mövzu keçidi)"),
     };
 }
 
@@ -652,6 +662,12 @@ public class AppSettings
     public bool AutoCheckUpdates { get; set; } = true;
     public bool SoundEffects { get; set; } = true;
     public bool AutoTrack { get; set; } = true;
+    /// <summary>Colour theme id (see ThemeMath.Themes).</summary>
+    public string Theme { get; set; } = ThemeMath.DefaultId;
+    /// <summary>Use the Windows accent colour instead of the theme's own.</summary>
+    public bool UseWindowsAccent { get; set; }
+    /// <summary>Opening animation, page slide-in, theme cross-fade, list effects.</summary>
+    public bool Animations { get; set; } = true;
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "UpRoot", "settings.json");

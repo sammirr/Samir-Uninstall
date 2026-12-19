@@ -154,7 +154,7 @@ public partial class LeftoversWindow : Window
         foreach (var item in fresh)
         {
             _items.Add(item);
-            if (++staggered <= 25)
+            if (++staggered <= 25 && ThemeService.AnimationsEnabled)
             {
                 UpdateCounts();
                 await Task.Delay(35);
@@ -163,6 +163,20 @@ public partial class LeftoversWindow : Window
         UpdateCounts();
         UpdateFooter();
         _ = MeasureSizesAsync(fresh);
+    }
+
+    private readonly HashSet<LeftoverItem> _appeared = new();
+
+    /// <summary>Soft appear of a new row (skipped when animations are off).</summary>
+    private void Row_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (!ThemeService.AnimationsEnabled || sender is not FrameworkElement { DataContext: LeftoverItem item } row) return;
+        if (!_appeared.Add(item)) return;   // scrolled out and back in: no second flash
+        var shift = new TranslateTransform(0, 6);
+        row.RenderTransform = shift;
+        var time = TimeSpan.FromMilliseconds(220);
+        row.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, time));
+        shift.BeginAnimation(TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(6, 0, time));
     }
 
     private readonly CancellationTokenSource _sizeCts = new();

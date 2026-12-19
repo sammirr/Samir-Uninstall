@@ -36,6 +36,20 @@ public sealed class MonitorApp : IDisposable
 
         _tray = new TrayIcon(Loc.T(AppSettings.Load().AutoTrack ? "MonTip" : "MonTipGuard"));
         _tray.Menu = BuildMenu(app);
+        UpdateTrayIcon();
+
+        // The theme may change in the main window: follow it (settings are checked every 5 seconds)
+        _settingsStamp = SettingsStamp();
+        _themeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _themeTimer.Tick += (_, _) =>
+        {
+            var stamp = SettingsStamp();
+            if (stamp == _settingsStamp) return;
+            _settingsStamp = stamp;
+            try { ThemeService.ApplyFromSettings(animate: false); } catch (Exception ex) { Logger.Error("Monitor theme: " + ex.Message); }
+        };
+        _themeTimer.Start();
+        ThemeService.Changed += UpdateTrayIcon;
         _tray.DoubleClick += OpenMainApp;
 
         _monitor = new InstallMonitor();
@@ -44,6 +58,24 @@ public sealed class MonitorApp : IDisposable
         _monitor.NothingToDo += () => app.Dispatcher.BeginInvoke(() => app.Shutdown());
         _monitor.Start();
         return true;
+    }
+
+    private System.Windows.Threading.DispatcherTimer? _themeTimer;
+    private string _settingsStamp = "";
+
+    private static string SettingsStamp()
+    {
+        var s = AppSettings.Load();
+        return $"{s.Theme}|{s.UseWindowsAccent}|{s.Animations}";
+    }
+
+    /// <summary>Tray icon in the theme's colour; the exe's own icon for the original theme.</summary>
+    private void UpdateTrayIcon()
+    {
+        if (_tray == null) return;
+        var t = ThemeService.Current;
+        bool original = t.Id == ThemeMath.DefaultId && ThemeService.CurrentBrand == t.Brand;
+        _tray.SetIcon(original ? TrayIcon.ExeIcon() : ThemeService.CreateTrayIcon());
     }
 
     private ContextMenu BuildMenu(Application app)
@@ -85,6 +117,8 @@ public sealed class MonitorApp : IDisposable
 
     public void Dispose()
     {
+        _themeTimer?.Stop();
+        ThemeService.Changed -= UpdateTrayIcon;
         _monitor?.Dispose();
         _tray?.Dispose();
         _stopWait?.Unregister(null);

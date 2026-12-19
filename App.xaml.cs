@@ -41,6 +41,11 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Colour theme first: every window (also the splash and the monitor's tray menu) reads it
+        try { ThemeService.ApplyFromSettings(animate: false); } catch (Exception ex) { Logger.Error("Theme: " + ex.Message); }
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((s, _) => { if (s is Window w) ThemeService.ApplyIcon(w); }));
+
         // Background monitor mode: tray icon + automatic install tracking, no window
         if (e.Args.Any(a => a.Equals(MonitorManager.Argument, StringComparison.OrdinalIgnoreCase)))
         {
@@ -69,8 +74,16 @@ public partial class App : Application
             MonitorManager.Sync();
         });
 
-        // Splash → main window
+        // Splash → main window (no splash when animations are turned off)
         var main = new MainWindow();
+        if (!ThemeService.AnimationsEnabled)
+        {
+            MainWindow = main;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            main.Show();
+            main.Activate();
+            return;
+        }
         var splash = new SplashWindow();
         splash.Finished += () =>
         {

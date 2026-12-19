@@ -13,6 +13,13 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.6 — Themes
+- **Settings → Appearance → Theme**: one line shows the current theme (small preview + name); click it and 12 theme cards slide open — click one and the whole app changes colour with a soft cross-fade, then the list closes by itself (also on Esc or a click elsewhere). Graphite Mint (the original look) stays the default, value for value
+- Themes: Graphite Mint, Midnight Indigo, Obsidian Amber, Slate Ice, Carbon Crimson, Forest Moss, Royal Plum, Ocean Teal, Desert Sand, Steel Blue, Mono Pro, Neon Lime — all dark and easy on the eyes; text contrast is checked for every theme (unit test)
+- **Use the Windows accent colour**: the accent follows Windows (and changes when you change it in Windows); dark accents are lightened so they stay readable
+- **Animations on/off**: off = no opening animation, no page slide, no list effects, instant theme change
+- The logo (sidebar, About, window and taskbar icon), the opening animation and the tray icon of the background monitor follow the theme. The desktop shortcut and the .exe keep the original icon (Windows reads it from the file)
+
 ## New in 2.5 — Refresh everywhere, fewer false alarms
 - **Refresh** (and **F5**) on every page and window that shows a list: Programs, Store apps, Hidden installs, Cleanup (drivers), Install tracking, Backups and the Background analysis window. The background analysis also refreshes itself after "End" or "Turn off autostart", keeping the same program selected
 - **Background analysis — no more false "Suspicious"**: device software that installs into the Windows folder (Razer 7.1 Surround, GIGABYTE Update Service…) was flagged only because it is "in the Windows folder and not Microsoft". Now Windows itself verifies the file's digital signature (WinVerifyTrust, offline): signed and verified → listed as a normal helper/updater with the reason shown; unsigned, or a certificate name that doesn't verify (tampered / copied) → still Suspicious

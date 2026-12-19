@@ -20,6 +20,7 @@ public partial class MainWindow
         AutoTrackCheck.IsChecked = s.AutoTrack;
         CheckButton.IsEnabled = UpdateService.Repo != null;
         RefreshSettingsTexts();
+        InitThemeSection();
 
         _settingsLoading = false;
     }
@@ -81,7 +82,7 @@ public partial class MainWindow
         var text = !on ? Loc.T("AtStatusOff") : running ? Loc.T("AtStatusOn") : Loc.T("AtStatusStarting");
         AutoTrackSettingsStatus.Text = text;
         AutoTrackStatusText.Text = text;
-        AutoTrackStatusText.Foreground = (System.Windows.Media.Brush)FindResource(on && running ? "SuccessBrush" : "MutedBrush");
+        AutoTrackStatusText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, on && running ? "SuccessBrush" : "MutedBrush");
     }
 
     private void GoToSettings_Click(object sender, RoutedEventArgs e) => ShowPage(NavSettings);

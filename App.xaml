@@ -18,10 +18,25 @@
         <SolidColorBrush x:Key="SidebarBrush" Color="#161D1E"/>
         <SolidColorBrush x:Key="BrandBrush" Color="#5DCAA5"/>
         <SolidColorBrush x:Key="BrandSoftBrush" Color="#163A32"/>
+        <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SideHoverBrush" Color="#1A2324"/>
+        <SolidColorBrush x:Key="SideActiveTextBrush" Color="#E1F5EE"/>
+        <SolidColorBrush x:Key="SideGroupBrush" Color="#5F7A74"/>
+        <SolidColorBrush x:Key="MenuBrush" Color="#1A2223"/>
+        <SolidColorBrush x:Key="MenuBorderBrush" Color="#2E3A3B"/>
+        <SolidColorBrush x:Key="ButtonBrush" Color="#243032"/>
+        <SolidColorBrush x:Key="HeaderBrush" Color="#151B1C"/>
+        <SolidColorBrush x:Key="SelectedRowBrush" Color="#1D4A3F"/>
+        <SolidColorBrush x:Key="TitleBrush" Color="#EAF7F2"/>
+        <SolidColorBrush x:Key="CreditBrush" Color="#4E7A70"/>
+        <SolidColorBrush x:Key="SplashBorderBrush" Color="#1F3330"/>
+        <SolidColorBrush x:Key="SoftTextBrush" Color="#CFF5E8"/>
+        <Color x:Key="BrandColor">#5DCAA5</Color>
+        <Color x:Key="AccentColor">#1D9E75</Color>
 
         <!-- Grouped sidebar item: icon + label; the active one gets a mint bar on the left -->
-        <Style x:Key="SideItem" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+        <Style x:Key="SideItemAnimated" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="Margin" Value="0,0,0,2"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -41,7 +56,7 @@
                                                Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
                                 </StackPanel>
                             </Border>
-                            <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" Background="{StaticResource BrandBrush}"
+                            <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" Background="{DynamicResource BrandBrush}"
                                     HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
                                     Visibility="Hidden">
                                 <Border.RenderTransform>
@@ -51,12 +66,12 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="#1A2324"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource SideHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource BrandSoftBrush}"/>
-                                <Setter Property="Foreground" Value="#E1F5EE"/>
-                                <Setter TargetName="icon" Property="Foreground" Value="{StaticResource BrandBrush}"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SideActiveTextBrush}"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource BrandBrush}"/>
                                 <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
@@ -82,10 +97,59 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Same item without its small animation (Settings → Animations off) -->
+        <Style x:Key="SideItemStatic" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Margin" Value="0,0,0,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,8">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="icon" FontFamily="Segoe MDL2 Assets" FontSize="15" Width="26"
+                                               Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                               VerticalAlignment="Center"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <TextBlock VerticalAlignment="Center"
+                                               Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" Background="{DynamicResource BrandBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"
+                                    Visibility="Hidden">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleY="0"/>
+                                </Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource SideHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SideActiveTextBrush}"/>
+                                <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource BrandBrush}"/>
+                                <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="bar" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleY="1"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <StaticResource x:Key="SideItem" ResourceKey="SideItemAnimated"/>
 
         <!-- Group title in the sidebar ("REMOVE", "SPEED UP", "SAFETY") -->
         <Style x:Key="SideGroup" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#5F7A74"/>
+            <Setter Property="Foreground" Value="{DynamicResource SideGroupBrush}"/>
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="12,16,0,6"/>
@@ -98,7 +162,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border Background="#1A2223" BorderBrush="#2E3A3B" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="220">
+                        <Border Background="{DynamicResource MenuBrush}" BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="220">
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                         </Border>
                     </ControlTemplate>
@@ -107,7 +171,7 @@
         </Style>
         <Style TargetType="MenuItem">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -116,7 +180,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" Width="26" VerticalAlignment="Center"
                                            Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                           Foreground="{StaticResource BrandBrush}"/>
+                                           Foreground="{DynamicResource BrandBrush}"/>
                                 <TextBlock VerticalAlignment="Center"
                                            Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}"
                                            Foreground="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}"/>
@@ -124,7 +188,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="b" Property="Background" Value="{StaticResource BrandSoftBrush}"/>
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource BrandSoftBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="b" Property="Opacity" Value="0.4"/>
@@ -139,7 +203,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Separator">
-                        <Border Height="1" Margin="8,4" Background="#2E3A3B"/>
+                        <Border Height="1" Margin="8,4" Background="{DynamicResource MenuBorderBrush}"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -147,31 +211,31 @@
 
         <!-- Settings option (radio / check) -->
         <Style TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="Margin" Value="0,0,0,6"/>
         </Style>
 
         <Style TargetType="Window" x:Key="DarkWindow">
-            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource BgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="13"/>
         </Style>
 
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         </Style>
 
         <Style TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
         <!-- Buttons -->
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="#243032"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ButtonBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="Padding" Value="14,7"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -196,30 +260,31 @@
             </Setter>
         </Style>
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="{StaticResource DangerBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
         </Style>
         <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
         </Style>
 
         <!-- Search box -->
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="CaretBrush" Value="{StaticResource TextBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="Padding" Value="8,6"/>
         </Style>
 
         <!-- Data grid -->
         <Style TargetType="DataGrid">
-            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="RowBackground" Value="{StaticResource RowBrush}"/>
-            <Setter Property="AlternatingRowBackground" Value="{StaticResource RowAltBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="RowBackground" Value="{DynamicResource RowBrush}"/>
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource RowAltBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="RowHeight" Value="32"/>
@@ -229,10 +294,10 @@
             <Setter Property="SelectionMode" Value="Single"/>
         </Style>
         <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#151B1C"/>
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource HeaderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="Padding" Value="8,6"/>
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
             <Setter Property="BorderThickness" Value="0,0,1,1"/>
         </Style>
         <Style TargetType="DataGridCell">
@@ -250,7 +315,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
-                    <Setter Property="Background" Value="#1D4A3F"/>
+                    <Setter Property="Background" Value="{DynamicResource SelectedRowBrush}"/>
                     <Setter Property="Foreground" Value="White"/>
                 </Trigger>
             </Style.Triggers>
