@@ -643,6 +643,20 @@ public sealed class Loc : INotifyPropertyChanged
         ["E_RebootSchedule"] = ("could not be deleted now or scheduled for restart ({0})", "indi silinmədi və yenidən başlatmaya da planlaşdırıla bilmədi ({0})"),
         ["E_RegBackup"] = ("registry backup failed — not deleted", "registry yedəklənmədi — silinmədi"),
 
+        // ── 2.11: deeper leftover scan ──
+        ["ScanMorePlaces"] = ("Checking Common Files, other user accounts, crash reports, installer cache...", "Common Files, digər istifadəçilər, xəta hesabatları, quraşdırıcı keşi yoxlanılır..."),
+        ["ScanEventLog"] = ("Checking event log sources...", "Hadisə jurnalı mənbələri yoxlanılır..."),
+        ["ScanRegRefs"] = ("Searching the whole registry for references to the program folder...", "Bütün registry-də proqram qovluğuna istinadlar axtarılır..."),
+        ["R_SavedGames"] = ("Game saves folder named like the program (your saves — check first)", "Proqram adında oyun yaddaş qovluğu (oyun yaddaşlarınız — əvvəlcə yoxlayın)"),
+        ["R_OtherUser"] = ("Same program's data in another user account ({0})", "Eyni proqramın başqa istifadəçidəki məlumatı ({0})"),
+        ["R_CrashDump"] = ("Crash dump of the program's exe", "Proqram exe-sinin çökmə faylı"),
+        ["R_ErrorReport"] = ("Windows error report of the program's exe", "Proqram exe-si üçün Windows xəta hesabatı"),
+        ["R_PackageCache"] = ("Installer cache of the program (Package Cache)", "Proqramın quraşdırıcı keşi (Package Cache)"),
+        ["R_Tracing"] = ("Network trace settings Windows keeps for the program's exe", "Windows-un proqram exe-si üçün saxladığı şəbəkə izləmə ayarları"),
+        ["R_EventLog"] = ("Event log source registered by the program ({0})", "Proqramın qeyd etdiyi hadisə jurnalı mənbəyi ({0})"),
+        ["R_KeyRefsOnly"] = ("Registry key that only points into the program folder", "Yalnız proqram qovluğuna istinad edən registry açarı"),
+        ["R_ValueRefs"] = ("Registry value that points into the program folder", "Proqram qovluğuna istinad edən registry dəyəri"),
+
         // ── 2.10: tick several rows and act on all of them ──
         ["BkDeleteN"] = ("🗑  Delete ({0})", "🗑  Sil ({0})"),
         ["BkDeleteConfirmN"] = ("Delete {0} backups? This can't be undone.\n\n{1}", "{0} yedək silinsin? Bu geri qaytarıla bilməz.\n\n{1}"),

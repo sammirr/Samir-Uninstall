@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -111,6 +112,9 @@ public class LeftoverScanner
         Step(progress, "ScanServices", ScanServices);
         Step(progress, "ScanTasks", ScanScheduledTasks);
         Step(progress, "ScanFirewall", ScanFirewallRules);
+        Step(progress, "ScanMorePlaces", ScanMorePlaces);
+        Step(progress, "ScanEventLog", ScanEventLogSources);
+        Step(progress, "ScanRegRefs", ScanRegistryReferences);
         if (_p.IsMsi && !string.IsNullOrEmpty(_p.MsiProductCode))
             Step(progress, "ScanMsi", ScanMsiComponents);
         if (includeTrace)
@@ -371,39 +375,324 @@ public class LeftoverScanner
 
         foreach (var root in roots)
         {
+            // User documents: never auto-select (may contain the user's own files)
             bool isDocs = SafetyGuard.Norm(root).Equals(SafetyGuard.Norm(docs), StringComparison.OrdinalIgnoreCase);
-            foreach (var dir in SafeDirs(root))
-            {
-                var name = Path.GetFileName(dir);
+            ScanRoot(root, isDocs ? Confidence.Low : Confidence.High, Loc.F("R_FolderName", root));
+        }
+    }
 
-                var conf = MatchName(name);
-                if (conf != null && SafetyGuard.IsPathSafeToDelete(dir))
+    private static Confidence Cap(Confidence c, Confidence max) => c > max ? max : c;
+
+    /// <summary>
+    /// Folders in <paramref name="root"/> named like the program, and the program's folder inside its publisher's
+    /// folder (plus the publisher folder itself when nothing else is in it). <paramref name="max"/> caps the confidence.
+    /// </summary>
+    private void ScanRoot(string root, Confidence max, string reason)
+    {
+        foreach (var dir in SafeDirs(root))
+        {
+            var name = Path.GetFileName(dir);
+
+            var conf = MatchName(name);
+            if (conf != null && SafetyGuard.IsPathSafeToDelete(dir))
+            {
+                Add(LeftoverKind.Folder, dir, Cap(conf.Value, max), reason);
+                continue;
+            }
+
+            if (IsPublisherName(name))
+            {
+                var children = SafeDirs(dir).ToList();
+                bool anyMatch = false;
+                foreach (var sub in children)
                 {
-                    // User documents: never auto-select (may contain the user's own files)
-                    if (isDocs) conf = Confidence.Low;
-                    Add(LeftoverKind.Folder, dir, conf.Value, Loc.F("R_FolderName", root));
-                    continue;
+                    var c2 = MatchName(Path.GetFileName(sub), parentIsPublisher: true);
+                    if (c2 != null && SafetyGuard.IsPathSafeToDelete(sub))
+                    {
+                        Add(LeftoverKind.Folder, sub, Cap(c2.Value, max), Loc.F("R_InPublisherFolder", name));
+                        anyMatch = true;
+                    }
                 }
 
-                if (IsPublisherName(name))
-                {
-                    var children = SafeDirs(dir).ToList();
-                    bool anyMatch = false;
-                    foreach (var sub in children)
-                    {
-                        var c2 = MatchName(Path.GetFileName(sub), parentIsPublisher: true);
-                        if (c2 != null && SafetyGuard.IsPathSafeToDelete(sub))
-                        {
-                            Add(LeftoverKind.Folder, sub, isDocs ? Confidence.Low : c2.Value, Loc.F("R_InPublisherFolder", name));
-                            anyMatch = true;
-                        }
-                    }
+                if (anyMatch && max >= Confidence.Medium && children.Count == 1 && !SafeFiles(dir).Any() && SafetyGuard.IsPathSafeToDelete(dir))
+                    Add(LeftoverKind.Folder, dir, Cap(Confidence.Medium, max), Loc.T("R_PublisherFolderOnly"));
+            }
+        }
+    }
 
-                    if (anyMatch && !isDocs && children.Count == 1 && !SafeFiles(dir).Any() && SafetyGuard.IsPathSafeToDelete(dir))
-                        Add(LeftoverKind.Folder, dir, Confidence.Medium, Loc.T("R_PublisherFolderOnly"));
+    // ───────────────────────── More places (2.11) ─────────────────────────
+
+    private static readonly string[] SkipProfiles = { "Default", "Default User", "Public", "All Users", "WDAGUtilityAccount" };
+
+    /// <summary>
+    /// Places a program also leaves things in: Common Files, ".name" folders in the user folder, Saved Games,
+    /// the AppData of the other user accounts, crash dumps and Windows error reports of its exes, and the
+    /// installer cache (Package Cache).
+    /// </summary>
+    private void ScanMorePlaces()
+    {
+        // Common Files: shared components of a publisher's programs
+        foreach (var cf in new[]
+                 {
+                     Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
+                     Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFilesX86)
+                 }.Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Distinct(StringComparer.OrdinalIgnoreCase))
+            ScanRoot(cf, Confidence.High, Loc.F("R_FolderName", cf));
+
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrEmpty(profile) && Directory.Exists(profile))
+        {
+            // ".name" folders (settings of developer tools, launchers …); other folders there are the user's own
+            foreach (var dir in SafeDirs(profile))
+            {
+                var name = Path.GetFileName(dir);
+                if (name.Length < 4 || name[0] != '.') continue;
+                var conf = MatchName(name[1..]);
+                if (conf != null && SafetyGuard.IsPathSafeToDelete(dir))
+                    Add(LeftoverKind.Folder, dir, Cap(conf.Value, Confidence.Medium), Loc.F("R_FolderName", profile));
+            }
+
+            // Game saves: shown, never selected in advance
+            var saved = Path.Combine(profile, "Saved Games");
+            if (Directory.Exists(saved)) ScanRoot(saved, Confidence.Low, Loc.T("R_SavedGames"));
+
+            // The same program's data in the other user accounts of this PC
+            var users = Path.GetDirectoryName(profile);
+            if (!string.IsNullOrEmpty(users))
+            {
+                foreach (var other in SafeDirs(users))
+                {
+                    var user = Path.GetFileName(other);
+                    if (other.Equals(profile, StringComparison.OrdinalIgnoreCase) ||
+                        SkipProfiles.Contains(user, StringComparer.OrdinalIgnoreCase) ||
+                        user.StartsWith("defaultuser", StringComparison.OrdinalIgnoreCase)) continue;
+                    foreach (var sub in new[] { @"AppData\Roaming", @"AppData\Local", @"AppData\LocalLow", @"AppData\Local\Programs" })
+                    {
+                        var root = Path.Combine(other, sub);
+                        if (Directory.Exists(root)) ScanRoot(root, Confidence.Medium, Loc.F("R_OtherUser", user));
+                    }
                 }
             }
         }
+
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var common = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        var stems = _exeNames.Select(Path.GetFileNameWithoutExtension).Where(x => x!.Length >= 4).Cast<string>().ToList();
+
+        // Crash dumps: CrashDumps\<exe>.<pid>.dmp
+        var dumps = Path.Combine(local, "CrashDumps");
+        if (stems.Count > 0 && Directory.Exists(dumps))
+            foreach (var f in SafeFiles(dumps))
+                if (IsDumpOf(Path.GetFileName(f), _exeNames) && SafetyGuard.IsPathSafeToDelete(f))
+                    Add(LeftoverKind.File, f, Confidence.High, Loc.T("R_CrashDump"));
+
+        // Windows error reports: WER\ReportArchive|ReportQueue\AppCrash_<exe>_…
+        if (_exeNames.Count > 0)
+            foreach (var wer in new[] { Path.Combine(local, @"Microsoft\Windows\WER"), Path.Combine(common, @"Microsoft\Windows\WER") })
+                foreach (var kind in new[] { "ReportArchive", "ReportQueue" })
+                {
+                    var dir = Path.Combine(wer, kind);
+                    if (!Directory.Exists(dir)) continue;
+                    foreach (var r in SafeDirs(dir))
+                        if (IsErrorReportOf(Path.GetFileName(r), _exeNames) && SafetyGuard.IsPathSafeToDelete(r))
+                            Add(LeftoverKind.Folder, r, Confidence.High, Loc.T("R_ErrorReport"));
+                }
+
+        // Installer cache of setup bundles: Package Cache\{ProductCode}v1.2.3 or a folder holding the program's setup
+        var cache = Path.Combine(common, "Package Cache");
+        if (Directory.Exists(cache))
+        {
+            foreach (var dir in SafeDirs(cache))
+            {
+                var name = Path.GetFileName(dir);
+                bool byCode = !string.IsNullOrEmpty(_p.MsiProductCode) && name.StartsWith(_p.MsiProductCode, StringComparison.OrdinalIgnoreCase);
+                bool byFile = !byCode && SafeFiles(dir).Any(f =>
+                    f.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                        ? MatchName(Path.GetFileNameWithoutExtension(f)) is Confidence.High or Confidence.Medium
+                        : false);
+                if ((byCode || byFile) && SafetyGuard.IsPathSafeToDelete(dir))
+                    Add(LeftoverKind.Folder, dir, byCode ? Confidence.High : Confidence.Medium, Loc.T("R_PackageCache"));
+            }
+        }
+
+        ScanTracing();
+    }
+
+    /// <summary>"app.exe.1234.dmp" is a crash dump of app.exe.</summary>
+    public static bool IsDumpOf(string file, IEnumerable<string> exeNames) =>
+        file.EndsWith(".dmp", StringComparison.OrdinalIgnoreCase) &&
+        exeNames.Any(e => file.StartsWith(e + ".", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>"AppCrash_app.exe_3f2a…" / "AppHang_app.exe_…" / "Critical_app.exe_…" is an error report of app.exe.</summary>
+    public static bool IsErrorReportOf(string folder, IEnumerable<string> exeNames)
+    {
+        int u = folder.IndexOf('_');
+        if (u <= 0) return false;
+        var kind = folder[..u];
+        if (!(kind.StartsWith("App", StringComparison.OrdinalIgnoreCase) || kind.Equals("Critical", StringComparison.OrdinalIgnoreCase) ||
+              kind.Equals("NonCritical", StringComparison.OrdinalIgnoreCase))) return false;
+        var rest = folder[(u + 1)..];
+        // WER cuts long exe names: compare as much as is there (at least 8 characters)
+        return exeNames.Any(e =>
+            rest.StartsWith(e + "_", StringComparison.OrdinalIgnoreCase) ||
+            (e.Length > 8 && rest.Length > 8 && rest.IndexOf('_') is int i && i >= 8 &&
+             e.StartsWith(rest[..i], StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>Microsoft\Tracing\{exe}_RASAPI32 / _RASMANCS: written for every program that uses the network.</summary>
+    private void ScanTracing()
+    {
+        if (_exeNames.Count == 0) return;
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        {
+            try
+            {
+                using var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                using var t = b.OpenSubKey(@"SOFTWARE\Microsoft\Tracing");
+                if (t == null) continue;
+                foreach (var name in t.GetSubKeyNames())
+                {
+                    if (!IsTracingKeyOf(name, _exeNames)) continue;
+                    var full = RegHelper.ToFullPath(RegistryHive.LocalMachine, view, @"SOFTWARE\Microsoft\Tracing\" + name);
+                    if (SafetyGuard.IsRegistryKeySafeToDelete(full)) Add(LeftoverKind.RegistryKey, full, Confidence.High, Loc.T("R_Tracing"));
+                }
+            }
+            catch { }
+        }
+    }
+
+    public static bool IsTracingKeyOf(string key, IEnumerable<string> exeNames) =>
+        exeNames.Any(e =>
+        {
+            var stem = Path.GetFileNameWithoutExtension(e);
+            return key.Equals(stem + "_RASAPI32", StringComparison.OrdinalIgnoreCase) ||
+                   key.Equals(stem + "_RASMANCS", StringComparison.OrdinalIgnoreCase);
+        });
+
+    /// <summary>Event log sources whose message file is in the program folder (they stay after most uninstallers).</summary>
+    private void ScanEventLogSources()
+    {
+        if (_installDir == "") return;
+        try
+        {
+            using var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var logs = b.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\EventLog");
+            if (logs == null) return;
+            foreach (var log in logs.GetSubKeyNames())
+            {
+                using var l = logs.OpenSubKey(log);
+                if (l == null) continue;
+                foreach (var src in l.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var k = l.OpenSubKey(src);
+                        if (k == null) continue;
+                        bool ours = new[] { "EventMessageFile", "CategoryMessageFile", "ParameterMessageFile" }
+                            .Any(v => (k.GetValue(v)?.ToString() ?? "").Split(';').Any(PointsIntoInstallDir));
+                        if (!ours) continue;
+                        var full = $@"HKLM\SYSTEM\CurrentControlSet\Services\EventLog\{log}\{src}";
+                        if (SafetyGuard.IsRegistryKeySafeToDelete(full))
+                            Add(LeftoverKind.RegistryKey, full, Confidence.High, Loc.F("R_EventLog", log));
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+    }
+
+    // ───────────────────────── References to the program folder ─────────────────────────
+
+    private static readonly HashSet<string> RefSkipTop = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Windows' own areas (handled by the specific scans above) and lists that are never deleted by key
+        "Microsoft", "Classes", "Policies", "WOW6432Node", "Wow6432Node", "Clients", "RegisteredApplications"
+    };
+
+    public const int RefMaxDepth = 7, RefMaxKeys = 250_000;
+    public static readonly TimeSpan RefTimeLimit = TimeSpan.FromSeconds(25);
+
+    /// <summary>
+    /// Like the advanced mode of other uninstallers: every vendor key in HKCU\Software and HKLM\SOFTWARE (64 and
+    /// 32-bit) is read, and anything that still points into the program folder is offered — whole keys that hold
+    /// nothing else, otherwise just those values. Keys already offered by name are skipped with their subkeys.
+    /// </summary>
+    private void ScanRegistryReferences()
+    {
+        if (_installDir == "") return;
+        var known = _found.Values.Where(i => i.Kind == LeftoverKind.RegistryKey).Select(i => i.Path).ToList();
+        var sw = Stopwatch.StartNew();
+        int visited = 0;
+
+        bool Covered(string full) => known.Any(k => full.Equals(k, StringComparison.OrdinalIgnoreCase) ||
+                                                    full.StartsWith(k + "\\", StringComparison.OrdinalIgnoreCase));
+
+        void Walk(RegistryKey key, string full, int depth, bool related)
+        {
+            if (++visited > RefMaxKeys || sw.Elapsed > RefTimeLimit || Covered(full)) return;
+
+            string[] subs;
+            try { subs = key.GetSubKeyNames(); } catch { return; }
+            var refs = new List<string>();
+            int others = 0;
+            try
+            {
+                foreach (var v in key.GetValueNames())
+                {
+                    object? data;
+                    try { data = key.GetValue(v, null, RegistryValueOptions.DoNotExpandEnvironmentNames); } catch { continue; }
+                    var text = data switch { string str => str, string[] arr => string.Join("|", arr), _ => null };
+                    if (PointsIntoInstallDir(text) || PointsIntoInstallDir(v)) refs.Add(v);
+                    else if (!string.IsNullOrEmpty(text) || data is not null) others++;
+                }
+            }
+            catch { return; }
+
+            if (refs.Count > 0)
+            {
+                if (others == 0 && subs.Length == 0 && SafetyGuard.IsRegistryKeySafeToDelete(full))
+                    Add(LeftoverKind.RegistryKey, full, related ? Confidence.Medium : Confidence.Low, Loc.T("R_KeyRefsOnly"));
+                else
+                    foreach (var v in refs)
+                        if (SafetyGuard.IsRegistryValueSafeToDelete(full, v))
+                            Add(LeftoverKind.RegistryValue, full, related ? Confidence.Medium : Confidence.Low, Loc.T("R_ValueRefs"), v);
+            }
+
+            if (depth >= RefMaxDepth) return;
+            foreach (var sub in subs)
+            {
+                try
+                {
+                    using var child = key.OpenSubKey(sub);
+                    if (child != null) Walk(child, full + "\\" + sub, depth + 1, related || IsPublisherName(sub) || MatchName(sub) != null);
+                }
+                catch { }
+            }
+        }
+
+        foreach (var (hive, view, path) in new (RegistryHive, RegistryView, string)[]
+                 {
+                     (RegistryHive.CurrentUser, RegistryView.Registry64, "Software"),
+                     (RegistryHive.LocalMachine, RegistryView.Registry64, "SOFTWARE"),
+                     (RegistryHive.LocalMachine, RegistryView.Registry32, "SOFTWARE"),
+                 })
+        {
+            try
+            {
+                using var b = RegistryKey.OpenBaseKey(hive, view);
+                using var sw2 = b.OpenSubKey(path);
+                if (sw2 == null) continue;
+                foreach (var top in sw2.GetSubKeyNames())
+                {
+                    if (RefSkipTop.Contains(top)) continue;
+                    using var k = sw2.OpenSubKey(top);
+                    if (k != null) Walk(k, RegHelper.ToFullPath(hive, view, path + "\\" + top), 1, IsPublisherName(top) || MatchName(top) != null);
+                }
+            }
+            catch { }
+        }
+        if (sw.Elapsed > RefTimeLimit || visited > RefMaxKeys) Logger.Info($"Registry reference scan stopped early ({visited} keys, {sw.Elapsed.TotalSeconds:0}s)");
     }
 
     private void ScanShortcuts()

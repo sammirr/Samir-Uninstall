@@ -13,6 +13,14 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.11 — deeper leftover scan
+- Registry: every vendor key in HKCU\Software and HKLM\SOFTWARE (64 and 32-bit) is read; keys that only point into the program folder are offered, otherwise just those values (keys of related vendors pre-selected, others shown only)
+- Event log sources the program registered (message file in its folder)
+- Windows network trace keys of its exes (Microsoft\Tracing\<exe>_RASAPI32 / _RASMANCS)
+- Common Files (64 and 32-bit), ".name" folders in the user folder, Saved Games (never pre-selected)
+- The same program's AppData in the other user accounts of the PC
+- Crash dumps and Windows error reports of its exes, and its installer cache (Package Cache)
+
 ## New in 2.10 — tick several, act on all
 - Backups: tick several (or "select all") and delete them at once
 - Traced installs: tick several and delete their records at once

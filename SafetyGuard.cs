@@ -226,6 +226,9 @@ public static class SafetyGuard
         var root = parts[0].ToUpperInvariant();
         if (root is not ("HKLM" or "HKCU")) return false;
 
+        // One exception outside SOFTWARE: a single event log source (…\EventLog\<Log>\<Source>), never a log itself
+        if (root == "HKLM" && IsEventLogSourceKey(parts)) return true;
+
         // Only SOFTWARE is ever touched (services are removed with sc.exe, never by key)
         if (!parts[1].Equals("SOFTWARE", StringComparison.OrdinalIgnoreCase)) return false;
 
@@ -275,6 +278,24 @@ public static class SafetyGuard
         @"\RegisteredApplications",
     };
 
+    private static readonly HashSet<string> CoreEventSources = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Application", "System", "Security", "Setup", "EventLog", "Microsoft-Windows-Security-Auditing", "Service Control Manager",
+        "Windows Error Reporting", "Application Error", "Application Hang", "MsiInstaller", "Microsoft-Windows-Winlogon",
+        "Wininit", "Winlogon", "VSS", "ESENT", "SceCli", "Userenv", "User32", "volsnap", "disk", "Ntfs", "Tcpip", "Dhcp", "WMI"
+    };
+
+    /// <summary>HKLM\SYSTEM\CurrentControlSet\Services\EventLog\{Log}\{Source} — exactly that depth, not a Windows source.</summary>
+    public static bool IsEventLogSourceKey(string[] parts) =>
+        parts.Length == 7 &&
+        parts[1].Equals("SYSTEM", StringComparison.OrdinalIgnoreCase) &&
+        parts[2].Equals("CurrentControlSet", StringComparison.OrdinalIgnoreCase) &&
+        parts[3].Equals("Services", StringComparison.OrdinalIgnoreCase) &&
+        parts[4].Equals("EventLog", StringComparison.OrdinalIgnoreCase) &&
+        !parts[6].Equals(parts[5], StringComparison.OrdinalIgnoreCase) &&
+        !CoreEventSources.Contains(parts[6]) && !IsSharedName(parts[6]) &&
+        !parts[6].StartsWith("Microsoft-Windows-", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Is it safe to delete this single registry value?</summary>
     public static bool IsRegistryValueSafeToDelete(string fullKey, string valueName)
     {
@@ -305,6 +326,11 @@ public static class SafetyGuard
     private static bool IsMicrosoftKeySafe(string[] r)
     {
         if (r.Length == 0) return false;
+
+        // Microsoft\Tracing\{exe}_RASAPI32 / _RASMANCS (one program's network trace settings)
+        if (r[0].Equals("Tracing", StringComparison.OrdinalIgnoreCase))
+            return r.Length == 2 && r[1].Length > 9 &&
+                   (r[1].EndsWith("_RASAPI32", StringComparison.OrdinalIgnoreCase) || r[1].EndsWith("_RASMANCS", StringComparison.OrdinalIgnoreCase));
 
         // SOFTWARE\Microsoft\Windows\CurrentVersion\(Uninstall|App Paths)\<one key>
         if (r[0].Equals("Windows", StringComparison.OrdinalIgnoreCase))
