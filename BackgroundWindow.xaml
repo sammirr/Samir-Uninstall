@@ -28,6 +28,18 @@
         <Grid Grid.Row="1">
             <DataGrid x:Name="FindingsGrid" IsReadOnly="True" SelectionChanged="FindingsGrid_SelectionChanged">
                 <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="38" CanUserSort="False">
+                        <DataGridTemplateColumn.Header>
+                            <CheckBox x:Name="CheckAll" Click="CheckAll_Click" Tag="nosound"
+                                      ToolTip="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                        </DataGridTemplateColumn.Header>
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
+                                          HorizontalAlignment="Center" Click="RowCheck_Click"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTemplateColumn Width="2.4*" SortMemberPath="Title"
                                             Header="{Binding [PmColName], Source={x:Static s:Loc.Instance}}">
                         <DataGridTemplateColumn.CellTemplate>

@@ -4,7 +4,7 @@ using System.IO;
 
 namespace UpRoot.Services;
 
-public class BackupInfo
+public class BackupInfo : Checkable
 {
     public string Folder { get; init; } = "";
     public DateTime Date { get; init; }

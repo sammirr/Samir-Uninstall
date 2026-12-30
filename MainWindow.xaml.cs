@@ -126,6 +126,8 @@ public partial class MainWindow : Window
         LoadTraces();
         UpdateStoreButtons();
         UpdateDriverButtons();
+        UpdateBnBulk();
+        UpdateGuardBulk();
         RefreshAutoTrackStatus();
         if (_drivers.Count > 0) DriversGrid.Items.Refresh();
     }

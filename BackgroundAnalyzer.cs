@@ -26,7 +26,7 @@ public record BgFacts(
     bool SignatureValid = false);
 
 /// <summary>A program running in the background that the user probably doesn't need.</summary>
-public class BackgroundFinding
+public class BackgroundFinding : Checkable
 {
     public string Path { get; init; } = "";
     public string Name { get; init; } = "";            // exe name

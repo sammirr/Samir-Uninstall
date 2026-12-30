@@ -21,9 +21,22 @@ public partial class MainWindow
         DrDeleteButton.Content = Loc.F("DrDelete", sel.Count, FormatSize(sel.Sum(d => d.Size)));
         DrDeleteButton.IsEnabled = !_drBusy && sel.Count > 0;
         DrScanButton.IsEnabled = !_drBusy;
+        if (CheckAllDrivers != null)
+        {
+            var deletable = _drivers.Where(d => d.CanDelete).ToList();
+            CheckAllDrivers.IsChecked = deletable.Count > 0 && deletable.All(d => d.IsChecked);
+        }
     }
 
     private void DriverCheck_Click(object sender, RoutedEventArgs e) => UpdateDriverButtons();
+
+    /// <summary>Ticks every driver that may be deleted (the one in use never).</summary>
+    private void CheckAllDrivers_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = CheckAllDrivers.IsChecked == true;
+        foreach (var d in DriversGrid.Items.OfType<DriverPackage>()) d.IsChecked = on && d.CanDelete;
+        UpdateDriverButtons();
+    }
 
     private async void DrScan_Click(object sender, RoutedEventArgs e) => await ScanDriversAsync();
 

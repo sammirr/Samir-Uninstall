@@ -13,6 +13,14 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.10 — tick several, act on all
+- Backups: tick several (or "select all") and delete them at once
+- Traced installs: tick several and delete their records at once
+- Hidden installs: tick several programs and uninstall them in one batch; "cut the root" list: allow several again at once
+- Background analysis: tick several programs, then end them, turn off their autostart or remove them deeply together (programs in the list go in one batch uninstall)
+- Store apps and old drivers: a "select all" box in the list header (system apps / the driver in use stay unticked)
+- With nothing ticked, the buttons still work on the selected row as before
+
 ## New in 2.9 — bug fixes
 - A right-click "Remove with UpRoot" that arrived while a dialog was open (confirmation, forced uninstall, leftovers list) could start a second uninstall in the middle of the first one — now it waits with a message
 - A right-click request that arrived while the first program list was still loading showed "busy" — now it runs as soon as the list is ready

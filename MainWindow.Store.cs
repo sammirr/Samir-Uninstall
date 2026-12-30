@@ -60,11 +60,24 @@ public partial class MainWindow
         StoreRemoveButton.Content = chk > 0 ? Loc.F("StoreRemoveN", chk) : Loc.T("StoreRemove");
         StoreRemoveButton.IsEnabled = !_storeBusy && (chk > 0 || SelectedStoreApp != null);
         StoreRefreshButton.IsEnabled = !_storeBusy;
+        if (CheckAllStore != null)
+        {
+            var view = StoreGrid.Items.OfType<StoreApp>().Where(a => !a.NonRemovable).ToList();
+            CheckAllStore.IsChecked = view.Count > 0 && view.All(a => a.IsChecked);
+        }
     }
 
     private void StoreSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyStoreFilter();
     private void StoreGrid_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateStoreButtons();
     private void StoreCheck_Click(object sender, RoutedEventArgs e) => UpdateStoreButtons();
+
+    /// <summary>Ticks every app in the current (searched) view; system apps that can't be removed stay unticked.</summary>
+    private void CheckAllStore_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = CheckAllStore.IsChecked == true;
+        foreach (var a in StoreGrid.Items.OfType<StoreApp>()) a.IsChecked = on && !a.NonRemovable;
+        UpdateStoreButtons();
+    }
     private async void StoreRefresh_Click(object sender, RoutedEventArgs e) => await LoadStoreAsync();
 
     private void StoreRemove_Click(object sender, RoutedEventArgs e)

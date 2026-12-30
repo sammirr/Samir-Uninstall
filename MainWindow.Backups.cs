@@ -21,6 +21,28 @@ public partial class MainWindow
         BackupCountText.Text = Loc.F("BkCount", list.Count);
         BackupEmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (list.Count > 0 && BackupsGrid.SelectedIndex < 0) BackupsGrid.SelectedIndex = 0;
+        UpdateBackupButtons();
+    }
+
+    private List<BackupInfo> BackupRows => BackupsGrid.ItemsSource as List<BackupInfo> ?? new();
+
+    private void UpdateBackupButtons()
+    {
+        if (BackupDeleteButton == null) return;
+        int n = BackupRows.Count(b => b.IsChecked);
+        BackupDeleteButton.Content = n > 0 ? Loc.F("BkDeleteN", n) : Loc.T("BkDelete");
+        BackupDeleteButton.IsEnabled = n > 0 || SelectedBackup != null;
+        CheckAllBackups.IsChecked = Checkable.AllState(BackupRows) == true;
+    }
+
+    private void BackupsGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => UpdateBackupButtons();
+    private void BackupCheck_Click(object sender, RoutedEventArgs e) => UpdateBackupButtons();
+
+    private void CheckAllBackups_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = CheckAllBackups.IsChecked == true;
+        foreach (var b in BackupRows) b.IsChecked = on;
+        UpdateBackupButtons();
     }
 
     private void BackupOpen_Click(object sender, RoutedEventArgs e)
@@ -55,18 +77,31 @@ public partial class MainWindow
 
     private void BackupDelete_Click(object sender, RoutedEventArgs e)
     {
-        var b = SelectedBackup;
-        if (b == null) return;
+        var targets = Checkable.Targets(BackupRows, SelectedBackup);
+        if (targets.Count == 0) return;
 
-        if (MessageBox.Show(this, Loc.F("BkDeleteConfirm", b.ProgramName), Loc.T("ConfirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        var text = targets.Count == 1
+            ? Loc.F("BkDeleteConfirm", targets[0].ProgramName)
+            : Loc.F("BkDeleteConfirmN", targets.Count, Bullets(targets.Select(b => $"{b.ProgramName}  ({b.DateText})")));
+        if (MessageBox.Show(this, text, Loc.T("ConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
-        try { BackupService.Delete(b); }
-        catch (Exception ex)
+        var errors = new List<string>();
+        foreach (var b in targets)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            try { BackupService.Delete(b); }
+            catch (Exception ex) { errors.Add($"{b.ProgramName}: {ex.Message}"); }
         }
+        if (errors.Count > 0)
+            MessageBox.Show(this, Loc.F("BulkErrors", string.Join("\n", errors)), Loc.T("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         LoadBackups();
+    }
+
+    /// <summary>"• a\n• b …" for a confirmation, at most 15 lines.</summary>
+    internal static string Bullets(IEnumerable<string> names)
+    {
+        var l = names.ToList();
+        return string.Join("\n", l.Take(15).Select(n => "• " + n)) + (l.Count > 15 ? $"\n… +{l.Count - 15}" : "");
     }
 }

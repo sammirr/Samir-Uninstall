@@ -31,6 +31,28 @@ public partial class MainWindow
         TracesGrid.ItemsSource = list;
         TraceCountText.Text = Loc.F("TrCount", list.Count);
         TraceEmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateTraceButtons();
+    }
+
+    private List<TraceRecord> TraceRows => TracesGrid.ItemsSource as List<TraceRecord> ?? new();
+
+    private void UpdateTraceButtons()
+    {
+        if (TraceDeleteButton == null) return;
+        int n = TraceRows.Count(r => r.IsChecked);
+        TraceDeleteButton.Content = n > 0 ? Loc.F("TrDeleteN", n) : Loc.T("TrDelete");
+        TraceDeleteButton.IsEnabled = n > 0 || TracesGrid.SelectedItem != null;
+        CheckAllTraces.IsChecked = Checkable.AllState(TraceRows) == true;
+    }
+
+    private void TracesGrid_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => UpdateTraceButtons();
+    private void TraceCheck_Click(object sender, RoutedEventArgs e) => UpdateTraceButtons();
+
+    private void CheckAllTraces_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = CheckAllTraces.IsChecked == true;
+        foreach (var r in TraceRows) r.IsChecked = on;
+        UpdateTraceButtons();
     }
 
     private async void TraceInstall_Click(object sender, RoutedEventArgs e)
@@ -146,15 +168,23 @@ public partial class MainWindow
 
     private void TraceDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (TracesGrid.SelectedItem is not TraceRecord rec) return;
-        if (MessageBox.Show(this, Loc.F("TrDeleteConfirm", rec.Name), Loc.T("ConfirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        var targets = Checkable.Targets(TraceRows, TracesGrid.SelectedItem as TraceRecord);
+        if (targets.Count == 0) return;
+        var text = targets.Count == 1
+            ? Loc.F("TrDeleteConfirm", targets[0].Name)
+            : Loc.F("TrDeleteConfirmN", targets.Count, Bullets(targets.Select(r => r.Name)));
+        if (MessageBox.Show(this, text, Loc.T("ConfirmTitle"), MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
-        try { TraceService.Delete(rec); }
-        catch (Exception ex)
+
+        var errors = new List<string>();
+        foreach (var rec in targets)
         {
-            MessageBox.Show(this, ex.Message, Loc.T("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            try { TraceService.Delete(rec); }
+            catch (Exception ex) { errors.Add($"{rec.Name}: {ex.Message}"); }
         }
+        if (errors.Count > 0)
+            MessageBox.Show(this, Loc.F("BulkErrors", string.Join("\n", errors)), Loc.T("WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         LoadTraces();
     }
 }

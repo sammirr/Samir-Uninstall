@@ -16,7 +16,7 @@ public class TraceItem
 }
 
 /// <summary>Everything a traced installation added to the system.</summary>
-public class TraceRecord
+public class TraceRecord : Checkable
 {
     public string Name { get; set; } = "";
     public DateTime Date { get; set; }

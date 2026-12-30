@@ -158,7 +158,7 @@ public partial class MainWindow
             return await Task.Run(() => BackgroundAnalyzer.Analyze(ProcessService.BuildOwnerList(programs), prog));
         }) { Owner = this };
         win.ShowDialog();
-        if (win.RemoveRequest != null) await DeepRemoveAsync(win.RemoveRequest);
+        if (win.RemoveRequests.Count > 0) await DeepRemoveManyAsync(win.RemoveRequests);
         _ = SampleProcessesAsync();
     }
 
@@ -168,6 +168,32 @@ public partial class MainWindow
     ///  • program not in the list, in its own folder → forced uninstall of that folder
     ///  • exe directly in a shared/user folder (e.g. Downloads) → only the exe and its autostart entries
     /// </summary>
+    /// <summary>
+    /// Several programs from the background analysis: those in the program list go in one batch uninstall
+    /// (one confirmation), the others one after another as below.
+    /// </summary>
+    private async Task DeepRemoveManyAsync(List<BackgroundFinding> list)
+    {
+        if (list.Count == 1) { await DeepRemoveAsync(list[0]); return; }
+
+        foreach (var f in list) BackgroundWindow.EndAll(f);   // running processes would block the removal
+
+        var owners = list.Where(f => f.Owner != null)
+            .Select(f => _all.FirstOrDefault(p => p.SubKeyName == f.Owner!.SubKeyName && p.Hive == f.Owner.Hive && p.View == f.Owner.View) ?? f.Owner!)
+            .Distinct()
+            .ToList();
+        if (owners.Count > 0)
+        {
+            ShowPage(NavPrograms);
+            await RunUninstallAsync(owners);
+        }
+        foreach (var f in list.Where(f => f.Owner == null))
+        {
+            if (_busy) break;   // e.g. the user closed UpRoot's dialogs halfway; never overlap two removals
+            await DeepRemoveAsync(f);
+        }
+    }
+
     private async Task DeepRemoveAsync(BackgroundFinding f)
     {
         BackgroundWindow.EndAll(f);   // running processes would block the removal

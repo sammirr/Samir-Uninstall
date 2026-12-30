@@ -275,6 +275,10 @@
                         <DataGrid Grid.Row="2" x:Name="DriversGrid" IsReadOnly="True" MinHeight="140">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Width="38" CanUserSort="False">
+                                    <DataGridTemplateColumn.Header>
+                                        <CheckBox x:Name="CheckAllDrivers" Click="CheckAllDrivers_Click" Tag="nosound"
+                                                  ToolTip="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                                    </DataGridTemplateColumn.Header>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
@@ -386,6 +390,10 @@
                     </DataGrid.ContextMenu>
                     <DataGrid.Columns>
                         <DataGridTemplateColumn Width="38" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <CheckBox x:Name="CheckAllStore" Click="CheckAllStore_Click" Tag="nosound" IsThreeState="False"
+                                          ToolTip="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                            </DataGridTemplateColumn.Header>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
@@ -465,16 +473,28 @@
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                         <Button Click="TraceRefresh_Click" ToolTip="F5"
                                 Content="{Binding [Refresh], Source={x:Static s:Loc.Instance}}"/>
-                        <Button Click="TraceDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
+                        <Button x:Name="TraceDeleteButton" Click="TraceDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
                                 Content="{Binding [TrDelete], Source={x:Static s:Loc.Instance}}"/>
                     </StackPanel>
                     <TextBlock x:Name="TraceCountText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                 </DockPanel>
 
                 <Grid Grid.Row="3">
-                    <DataGrid x:Name="TracesGrid" IsReadOnly="True">
+                    <DataGrid x:Name="TracesGrid" IsReadOnly="True" SelectionChanged="TracesGrid_SelectionChanged">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding DateText}" Width="150" SortMemberPath="Date"
+                        <DataGridTemplateColumn Width="38" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <CheckBox x:Name="CheckAllTraces" Click="CheckAllTraces_Click" Tag="nosound" IsThreeState="False"
+                                          ToolTip="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
+                                              HorizontalAlignment="Center" Click="TraceCheck_Click"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Binding="{Binding DateText}" Width="150" SortMemberPath="Date"
                                                 Header="{Binding [TrColDate], Source={x:Static s:Loc.Instance}}"/>
                             <DataGridTextColumn Binding="{Binding Name}" Width="*"
                                                 Header="{Binding [TrColName], Source={x:Static s:Loc.Instance}}"/>
@@ -503,6 +523,8 @@
                                     <Button Click="BnRootCut_Click" Style="{StaticResource DangerButton}" Margin="0"
                                             Content="{Binding [BnRootCut], Source={x:Static s:Loc.Instance}}" ToolTip="{Binding [BnRootCutTip], Source={x:Static s:Loc.Instance}}"/>
                                 </StackPanel>
+                                <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0" Click="BnCheck_Click"
+                                          IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"/>
                                 <Image DockPanel.Dock="Left" Source="{Binding Program.Icon}" Width="22" Height="22"
                                        Margin="0,0,10,0" VerticalAlignment="Center"/>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
@@ -535,6 +557,8 @@
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Click="GuardRemove_Click" Margin="0" VerticalAlignment="Center"
                                         Content="{Binding [GuardRemove], Source={x:Static s:Loc.Instance}}"/>
+                                <CheckBox DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0" Click="GuardCheck_Click"
+                                          IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"/>
                                 <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xEA18;" FontSize="16"
                                            Foreground="{DynamicResource BrandBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
@@ -558,6 +582,10 @@
                 </StackPanel>
 
                 <DockPanel Grid.Row="1" Margin="0,0,0,10">
+                    <Button x:Name="BnUninstallCheckedButton" DockPanel.Dock="Right" Click="BnUninstallChecked_Click"
+                            Style="{StaticResource DangerButton}" Visibility="Collapsed"/>
+                    <CheckBox x:Name="BnCheckAll" DockPanel.Dock="Right" Click="BnCheckAll_Click" Tag="nosound" VerticalAlignment="Center"
+                              Margin="0,0,12,0" Visibility="Collapsed" Content="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
                     <Button x:Name="BnScanButton" DockPanel.Dock="Right" Margin="0" Click="BnScan_Click"
                             Style="{StaticResource AccentButton}" Content="{Binding [BnScan], Source={x:Static s:Loc.Instance}}"/>
                     <TextBlock x:Name="BnStatusText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
@@ -576,6 +604,11 @@
                                 <TextBlock Text="{Binding [GuardTitle], Source={x:Static s:Loc.Instance}}" FontSize="15" FontWeight="SemiBold"/>
                                 <TextBlock Text="{Binding [GuardHint], Source={x:Static s:Loc.Instance}}" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,6"/>
                                 <TextBlock x:Name="GuardStatusText" FontSize="12" Margin="0,0,0,8"/>
+                                <DockPanel x:Name="GuardBulkBar" Margin="0,0,0,8" Visibility="Collapsed">
+                                    <Button x:Name="GuardRemoveCheckedButton" DockPanel.Dock="Right" Margin="0" Click="GuardRemoveChecked_Click"/>
+                                    <CheckBox x:Name="GuardCheckAll" Click="GuardCheckAll_Click" Tag="nosound" VerticalAlignment="Center"
+                                              Content="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                                </DockPanel>
                                 <ItemsControl x:Name="GuardList" ItemTemplate="{StaticResource GuardRowTemplate}"/>
                                 <TextBlock x:Name="GuardEmptyText" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"
                                            Text="{Binding [GuardEmpty], Source={x:Static s:Loc.Instance}}"/>
@@ -610,16 +643,28 @@
                         <Button Click="BackupOpen_Click" Content="{Binding [BkOpen], Source={x:Static s:Loc.Instance}}"/>
                         <Button Click="BackupRestore_Click" Style="{StaticResource AccentButton}"
                                 Content="{Binding [BkRestore], Source={x:Static s:Loc.Instance}}"/>
-                        <Button Click="BackupDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
+                        <Button x:Name="BackupDeleteButton" Click="BackupDelete_Click" Style="{StaticResource DangerButton}" Margin="0"
                                 Content="{Binding [BkDelete], Source={x:Static s:Loc.Instance}}"/>
                     </StackPanel>
                     <TextBlock x:Name="BackupCountText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
                 </DockPanel>
 
                 <Grid Grid.Row="2">
-                    <DataGrid x:Name="BackupsGrid" IsReadOnly="True">
+                    <DataGrid x:Name="BackupsGrid" IsReadOnly="True" SelectionChanged="BackupsGrid_SelectionChanged">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding DateText}" Width="150" SortMemberPath="Date"
+                        <DataGridTemplateColumn Width="38" CanUserSort="False">
+                            <DataGridTemplateColumn.Header>
+                                <CheckBox x:Name="CheckAllBackups" Click="CheckAllBackups_Click" Tag="nosound" IsThreeState="False"
+                                          ToolTip="{Binding [SelectAll], Source={x:Static s:Loc.Instance}}"/>
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}"
+                                              HorizontalAlignment="Center" Click="BackupCheck_Click"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Binding="{Binding DateText}" Width="150" SortMemberPath="Date"
                                                 Header="{Binding [BkColDate], Source={x:Static s:Loc.Instance}}"/>
                             <DataGridTextColumn Binding="{Binding ProgramName}" Width="*"
                                                 Header="{Binding [BkColProgram], Source={x:Static s:Loc.Instance}}"/>

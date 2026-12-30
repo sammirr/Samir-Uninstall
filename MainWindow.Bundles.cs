@@ -7,7 +7,7 @@ using UpRoot.Services;
 namespace UpRoot.Views;
 
 /// <summary>One program in a "Hidden installs" group.</summary>
-public sealed class BundleRow
+public sealed class BundleRow : Checkable
 {
     public InstalledProgram Program { get; init; } = null!;
     public string Name => Program.Name;
@@ -28,7 +28,7 @@ public sealed class BundleGroup
 }
 
 /// <summary>One entry of the "cut the root" list as shown on the page.</summary>
-public sealed class GuardRow
+public sealed class GuardRow : Checkable
 {
     public GuardEntry Entry { get; init; } = null!;
     public string Name => Entry.Name;
@@ -139,6 +139,7 @@ public partial class MainWindow
             BnEmptyText.Visibility = count == 0 ? Visibility.Visible : Visibility.Collapsed;
             BnStatusText.Text = count == 0 ? Loc.T("BnNothing") : Loc.F("BnSummary", count);
             _bnLoaded = true;
+            UpdateBnBulk();
         }
         catch (Exception ex)
         {
@@ -170,6 +171,48 @@ public partial class MainWindow
             TagBg = known?.Tier == BundleTier.Pup ? TagPupBg : TagOfferBg,
             TagFg = known?.Tier == BundleTier.Pup ? TagPupFg : TagOfferFg
         };
+    }
+
+    // ── Several at once ──
+
+    private List<BundleRow> BnRows => (BnGroups.ItemsSource as IEnumerable<BundleGroup>)?.SelectMany(g => g.Rows).ToList() ?? new();
+
+    /// <summary>The ticked programs, each once (a program can be in two groups).</summary>
+    private List<InstalledProgram> BnCheckedPrograms() =>
+        BnRows.Where(r => r.IsChecked).Select(r => r.Program).Distinct().ToList();
+
+    private void UpdateBnBulk()
+    {
+        var rows = BnRows;
+        int n = BnCheckedPrograms().Count;
+        var vis = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BnUninstallCheckedButton.Visibility = vis;
+        BnCheckAll.Visibility = vis;
+        BnUninstallCheckedButton.Content = Loc.F("BnUninstallN", n);
+        BnUninstallCheckedButton.IsEnabled = n > 0;
+        BnCheckAll.IsChecked = rows.Count > 0 && rows.All(r => r.IsChecked);
+    }
+
+    private void BnCheck_Click(object sender, RoutedEventArgs e)
+    {
+        // The same program in another group follows the tick
+        if ((sender as FrameworkElement)?.DataContext is BundleRow row)
+            foreach (var r in BnRows.Where(r => ReferenceEquals(r.Program, row.Program))) r.IsChecked = row.IsChecked;
+        UpdateBnBulk();
+    }
+
+    private void BnCheckAll_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = BnCheckAll.IsChecked == true;
+        foreach (var r in BnRows) r.IsChecked = on;
+        UpdateBnBulk();
+    }
+
+    /// <summary>One batch uninstall (one confirmation, then each program's uninstaller and leftovers).</summary>
+    private void BnUninstallChecked_Click(object sender, RoutedEventArgs e)
+    {
+        var list = BnCheckedPrograms();
+        if (list.Count > 0) _ = RunUninstallAsync(list);
     }
 
     private void BnUninstall_Click(object sender, RoutedEventArgs e)
@@ -209,6 +252,7 @@ public partial class MainWindow
             })
             .ToList();
         GuardEmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateGuardBulk();
         GuardStatusText.Text = entries.Count == 0 ? "" :
             MonitorManager.IsRunning ? Loc.T("GuardStatusOn") : Loc.T("GuardStatusStarting");
         GuardStatusText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, MonitorManager.IsRunning ? "SuccessBrush" : "MutedBrush");
@@ -216,6 +260,40 @@ public partial class MainWindow
         _cdmLoading = true;
         BnCdmCheck.IsChecked = RootGuard.WindowsSuggestedAppsBlocked;
         _cdmLoading = false;
+    }
+
+    private List<GuardRow> GuardRows => GuardList.ItemsSource as List<GuardRow> ?? new();
+
+    private void UpdateGuardBulk()
+    {
+        var rows = GuardRows;
+        int n = rows.Count(r => r.IsChecked);
+        GuardBulkBar.Visibility = rows.Count > 1 ? Visibility.Visible : Visibility.Collapsed;   // one entry: its own button is enough
+        GuardRemoveCheckedButton.Content = Loc.F("GuardRemoveN", n);
+        GuardRemoveCheckedButton.IsEnabled = n > 0;
+        GuardCheckAll.IsChecked = rows.Count > 0 && rows.All(r => r.IsChecked);
+    }
+
+    private void GuardCheck_Click(object sender, RoutedEventArgs e) => UpdateGuardBulk();
+
+    private void GuardCheckAll_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = GuardCheckAll.IsChecked == true;
+        foreach (var r in GuardRows) r.IsChecked = on;
+        UpdateGuardBulk();
+    }
+
+    private async void GuardRemoveChecked_Click(object sender, RoutedEventArgs e)
+    {
+        var rows = GuardRows.Where(r => r.IsChecked).ToList();
+        if (rows.Count == 0) return;
+        if (MessageBox.Show(this, Loc.F("GuardRemoveConfirmN", rows.Count, Bullets(rows.Select(r => r.Name))), Loc.T("ConfirmTitle"),
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        foreach (var r in rows) RootGuard.Remove(r.Entry.Id);
+        LoadGuardList();
+        await Task.Run(MonitorManager.Apply);   // stops the monitor if nothing is left for it
+        LoadGuardList();
     }
 
     private async void GuardRemove_Click(object sender, RoutedEventArgs e)
