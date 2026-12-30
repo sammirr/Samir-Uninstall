@@ -52,6 +52,7 @@ public static class LockService
     {
         target = Path.GetFullPath(target).TrimEnd('\\');
         bool isFolder = Directory.Exists(target);
+        var forms = TargetForms(target);
         var byPid = new Dictionary<int, Locker>();
 
         Locker Get(int pid)
@@ -84,7 +85,7 @@ public static class LockService
         progress?.Report(Loc.T("LkStepHandles"));
         try
         {
-            foreach (var (pid, handle, path) in ScanHandles(target, isFolder, ct))
+            foreach (var (pid, handle, path) in ScanHandles(forms, isFolder, ct))
             {
                 var l = Get(pid);
                 l.Handles.Add(handle);
@@ -103,7 +104,7 @@ public static class LockService
                 if (p.Id <= 4 || p.Id == Environment.ProcessId) continue;
                 string? exe;
                 try { exe = ProcessHelper.GetPath(p); } catch { continue; }
-                if (exe == null || !LockMath.Locks(exe, target, isFolder)) continue;
+                if (exe == null || !LockMath.LocksAny(exe, forms, isFolder)) continue;
                 var l = Get(p.Id);
                 l.Paths.Add(exe);
                 if (l.Handles.Count == 0 && l.Kind == LockerKind.App) l.Kind = LockerKind.RunningFromHere;
@@ -158,6 +159,43 @@ public static class LockService
         var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
         try { return Directory.EnumerateFiles(folder, "*", opts).Take(MaxFolderFiles).ToList(); }
         catch { return new List<string>(); }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateFile(string name, uint access, uint share, IntPtr sa, uint disposition, uint flags, IntPtr template);
+
+    private const uint FILE_SHARE_ALL = 0x7, OPEN_EXISTING = 3, FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+    private static readonly IntPtr INVALID_HANDLE = new(-1);
+
+    /// <summary>
+    /// The target as given and as Windows reports it for open handles (GetFinalPathNameByHandle): a mapped or
+    /// SUBST drive, a junction or an 8.3 short name is spelled differently there. Opened with no access rights,
+    /// which works even while another program holds the file exclusively.
+    /// </summary>
+    public static IReadOnlyList<string> TargetForms(string target)
+    {
+        var forms = new List<string> { target };
+        try
+        {
+            IntPtr h = CreateFile(@"\\?\" + (target.StartsWith(@"\\", StringComparison.Ordinal) ? "UNC" + target[1..] : target),
+                0, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
+            if (h != INVALID_HANDLE && h != IntPtr.Zero)
+            {
+                try
+                {
+                    var sb = new StringBuilder(1024);
+                    uint n = GetFinalPathNameByHandle(h, sb, (uint)sb.Capacity, 0);
+                    if (n > 0 && n < sb.Capacity)
+                    {
+                        var final = LockMath.CleanFinalPath(sb.ToString()).TrimEnd('\\');
+                        if (!final.Equals(target, StringComparison.OrdinalIgnoreCase)) forms.Add(final);
+                    }
+                }
+                finally { CloseHandle(h); }
+            }
+        }
+        catch (Exception ex) { Logger.Error("Lock target path: " + ex.Message); }
+        return forms;
     }
 
     // ───────────────────────── Restart Manager ─────────────────────────
@@ -288,7 +326,7 @@ public static class LockService
         throw new InvalidOperationException("File type index not found");
     }
 
-    private static IEnumerable<(int pid, ulong handle, string path)> ScanHandles(string target, bool isFolder, CancellationToken ct)
+    private static IEnumerable<(int pid, ulong handle, string path)> ScanHandles(IReadOnlyList<string> forms, bool isFolder, CancellationToken ct)
     {
         if (IntPtr.Size != 8) yield break;   // the table layout above is the 64-bit one
         ushort fileType = FileTypeIndex();
@@ -318,7 +356,7 @@ public static class LockService
                             path = querier.Query(dup);   // the querier closes the duplicate (also a stuck one, once it returns)
                             byObject[e.Object] = path;
                         }
-                        if (path != null && LockMath.Locks(path, target, isFolder)) yield return (group.Key, e.Handle, path);
+                        if (path != null && LockMath.LocksAny(path, forms, isFolder)) yield return (group.Key, e.Handle, path);
                         if (querier.Stuck > TimedQuerier.MaxStuck) yield break;
                     }
                 }
@@ -342,9 +380,11 @@ public static class LockService
         private sealed class Worker
         {
             public readonly AutoResetEvent Go = new(false), Done = new(false);
+            public readonly object Gate = new();
             public IntPtr Handle;
             public string? Result;
-            public volatile bool Quit, Abandoned;
+            public bool Finished, Abandoned;   // guarded by Gate
+            public volatile bool Quit;
         }
 
         private Worker? _w;
@@ -372,8 +412,12 @@ public static class LockService
                     }
                     catch { }
                     CloseHandle(w.Handle);
-                    w.Result = r;
-                    if (w.Abandoned) return;   // its caller gave up long ago
+                    lock (w.Gate)
+                    {
+                        w.Result = r;
+                        w.Finished = true;
+                        if (w.Abandoned) return;   // its caller gave up long ago
+                    }
                     w.Done.Set();
                 }
             }) { IsBackground = true, Name = "UpRoot handle query" };
@@ -383,15 +427,22 @@ public static class LockService
 
         public string? Query(IntPtr h)
         {
-            _w ??= StartWorker();
-            _w.Handle = h;
-            _w.Result = null;
-            _w.Go.Set();
-            if (_w.Done.WaitOne(TimeoutMs)) return _w.Result;
-            _w.Abandoned = true;
-            Stuck++;
-            _w = null;
-            return null;
+            var w = _w ??= StartWorker();
+            lock (w.Gate) { w.Handle = h; w.Result = null; w.Finished = false; }
+            w.Go.Set();
+            if (w.Done.WaitOne(TimeoutMs)) return w.Result;
+            lock (w.Gate)
+            {
+                if (!w.Finished)
+                {
+                    w.Abandoned = true;   // the worker closes the handle and ends when the query returns
+                    Stuck++;
+                    _w = null;
+                    return null;
+                }
+            }
+            w.Done.WaitOne();   // finished right at the limit: its signal is on the way
+            return w.Result;
         }
 
         public void Dispose()
@@ -413,6 +464,7 @@ public static class LockService
         if (!l.CanUnlock) return 0;
         target = Path.GetFullPath(target).TrimEnd('\\');
         bool isFolder = Directory.Exists(target);
+        var forms = TargetForms(target);
         IntPtr proc = OpenProcess(PROCESS_DUP_HANDLE, false, l.Pid);
         if (proc == IntPtr.Zero) return 0;
         int closed = 0;
@@ -425,7 +477,7 @@ public static class LockService
             {
                 if (!DuplicateHandle(proc, (IntPtr)(long)h, me, out IntPtr dup, 0, false, DUPLICATE_SAME_ACCESS)) continue;
                 var path = querier.Query(dup);   // closes the duplicate
-                if (path == null || !LockMath.Locks(path, target, isFolder)) continue;
+                if (path == null || !LockMath.LocksAny(path, forms, isFolder)) continue;
 
                 if (DuplicateHandle(proc, (IntPtr)(long)h, IntPtr.Zero, out _, 0, false, DUPLICATE_CLOSE_SOURCE))
                 {

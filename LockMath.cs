@@ -50,6 +50,13 @@ public static class LockMath
     /// Does an open path lock the target? A file: the same path. A folder: the folder itself or anything inside it.
     /// Comparison is case-insensitive; "C:\Kliplər2" is not inside "C:\Kliplər".
     /// </summary>
+    /// <summary><see cref="Locks"/> for any spelling of the target (as given, or its final path).</summary>
+    public static bool LocksAny(string openPath, IReadOnlyList<string> targetForms, bool targetIsFolder)
+    {
+        foreach (var t in targetForms) if (Locks(openPath, t, targetIsFolder)) return true;
+        return false;
+    }
+
     public static bool Locks(string openPath, string target, bool targetIsFolder)
     {
         var a = Trim(openPath); var t = Trim(target);

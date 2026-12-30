@@ -1,5 +1,7 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using UpRoot.Models;
 using UpRoot.Services;
 
@@ -14,6 +16,25 @@ public partial class MainWindow
     /// <summary>Set by App when this window was started from the right-click menu.</summary>
     public string? PendingUninstallPath { get; set; }
 
+    /// <summary>The first program list is loaded and the start-up request (if any) was taken.</summary>
+    private bool _startupDone;
+    /// <summary>A right-click request is being handled (its own dialogs are open).</summary>
+    private bool _requestRunning;
+
+    [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr hWnd);
+
+    /// <summary>
+    /// A dialog of this window is open (a confirmation, the forced-uninstall window, a message box …).
+    /// Requests arrive through the pipe while such a dialog runs its own message loop, so they would start a
+    /// second uninstall in the middle of the first one.
+    /// </summary>
+    private bool DialogOpen()
+    {
+        if (System.Windows.Interop.ComponentDispatcher.IsThreadModal) return true;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        return hwnd != IntPtr.Zero && !IsWindowEnabled(hwnd);   // also Win32 message boxes disable their owner
+    }
+
     private static bool SameDir(string a, string b)
     {
         try { return SafetyGuard.Norm(a).Equals(SafetyGuard.Norm(b), StringComparison.OrdinalIgnoreCase); }
@@ -24,8 +45,8 @@ public partial class MainWindow
     {
         try
         {
-            // Still starting (splash): the request runs as soon as the program list is loaded
-            if (!IsLoaded)
+            // Still starting (splash, first program list): the request runs as soon as the list is loaded
+            if (!IsLoaded || !_startupDone)
             {
                 if (command == SingleInstance.UninstallPath && argument != "") PendingUninstallPath = argument;
                 return;
@@ -33,12 +54,16 @@ public partial class MainWindow
             BringToFront();
             if (command == SingleInstance.UninstallPath && argument != "")
             {
-                if (_busy || _storeBusy)
+                if (_busy || _storeBusy || _requestRunning || DialogOpen())
                 {
-                    MessageBox.Show(this, Loc.T("CtxBusy"), "UpRoot", MessageBoxButton.OK, MessageBoxImage.Information);
+                    // Shown over whatever window of UpRoot is in front (a dialog may be open)
+                    var front = Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? this;
+                    MessageBox.Show(front, Loc.T("CtxBusy"), "UpRoot", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
-                await UninstallFromPathAsync(argument);
+                _requestRunning = true;
+                try { await UninstallFromPathAsync(argument); }
+                finally { _requestRunning = false; }
             }
         }
         catch (Exception ex) { Logger.Error("Request: " + ex); }

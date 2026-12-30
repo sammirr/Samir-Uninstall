@@ -14,7 +14,13 @@ namespace UpRoot.Services;
 public static class SingleInstance
 {
     private const string MutexName = @"Local\UpRoot.MainUI";
-    private static string PipeName => $"UpRoot.MainUI.{System.Diagnostics.Process.GetCurrentProcess().SessionId}";
+    private static readonly string PipeName = MakePipeName();
+
+    private static string MakePipeName()
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        return $"UpRoot.MainUI.{me.SessionId}";
+    }
     private static Mutex? _mutex;
 
     public const string Activate = "activate";
@@ -84,11 +90,13 @@ public static class SingleInstance
     {
         Task.Run(async () =>
         {
+            int failures = 0;
             while (true)
             {
                 try
                 {
                     using var server = CreateServer();
+                    failures = 0;
                     await server.WaitForConnectionAsync();
                     using var reader = new StreamReader(server, Encoding.UTF8);
                     var line = await reader.ReadLineAsync();
@@ -100,8 +108,10 @@ public static class SingleInstance
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error("Single instance listen: " + ex.Message);
-                    await Task.Delay(2000);
+                    // E.g. the name is taken by another program: log rarely and wait longer each time
+                    if (failures % 10 == 0) Logger.Error($"Single instance listen ({failures + 1}): " + ex.Message);
+                    failures++;
+                    await Task.Delay(Math.Min(60_000, 2000 * failures));
                 }
             }
         });
@@ -115,7 +125,8 @@ public static class SingleInstance
             PipeAccessRights.ReadWrite, AccessControlType.Allow));
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
             PipeAccessRights.FullControl, AccessControlType.Allow));
+        // FirstPipeInstance: never join a pipe of the same name that another program created first
         return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous, 0, 0, security);
+            PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 0, 0, security);
     }
 }

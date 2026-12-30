@@ -80,7 +80,8 @@ public partial class App : Application
 
         // One main window per session: a second start hands its request to the running UpRoot
         var uninstallPath = SingleInstance.ArgValue(e.Args, ExplorerMenuService.UninstallArg);
-        if (!SingleInstance.TryBecomeMain())
+        bool isMain = SingleInstance.TryBecomeMain();
+        if (!isMain)
         {
             bool handed = uninstallPath != null
                 ? SingleInstance.Send(SingleInstance.UninstallPath, uninstallPath)
@@ -104,7 +105,8 @@ public partial class App : Application
 
         // Splash → main window (no splash when animations are turned off or when started from the right-click menu)
         var main = new MainWindow { PendingUninstallPath = uninstallPath };
-        SingleInstance.Listen((cmd, arg) => main.Dispatcher.BeginInvoke(() => main.HandleRequest(cmd, arg)));
+        // Only the main UpRoot of the session receives requests (a fallback window would fight it for the pipe)
+        if (isMain) SingleInstance.Listen((cmd, arg) => main.Dispatcher.BeginInvoke(() => main.HandleRequest(cmd, arg)));
         if (!ThemeService.AnimationsEnabled || uninstallPath != null)
         {
             MainWindow = main;

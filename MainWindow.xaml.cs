@@ -38,10 +38,13 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await LoadProgramsAsync();
+            _startupDone = true;   // from here on requests run directly (one arriving during the load waits in PendingUninstallPath)
             if (PendingUninstallPath is { } path)
             {
                 PendingUninstallPath = null;
-                await UninstallFromPathAsync(path);
+                _requestRunning = true;
+                try { await UninstallFromPathAsync(path); }
+                finally { _requestRunning = false; }
             }
             await AutoCheckForUpdateAsync();
         };
@@ -569,7 +572,7 @@ public partial class MainWindow : Window
 
     private void ShowLeftovers(string title, List<LeftoverItem> items, bool batch, List<string> skipped)
     {
-        _busy = false;
+        // Still busy while the leftovers are shown and deleted; the caller's finally ends it
         Cursor = null;
         Status("LeftoversFound", items.Count);
 

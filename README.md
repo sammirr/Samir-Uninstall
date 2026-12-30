@@ -13,6 +13,13 @@
 - High / Medium / Low confidence for every leftover (Low is never pre-selected)
 - "Scan leftovers only" for programs with a broken uninstaller
 
+## New in 2.9 — bug fixes
+- A right-click "Remove with UpRoot" that arrived while a dialog was open (confirmation, forced uninstall, leftovers list) could start a second uninstall in the middle of the first one — now it waits with a message
+- A right-click request that arrived while the first program list was still loading showed "busy" — now it runs as soon as the list is ready
+- "Who is using it?" now also finds the locking program for files on mapped / SUBST drives, behind junctions and under 8.3 short names (the real path Windows reports is compared too)
+- Lock finder: a handle query that finished exactly at its time limit was counted as stuck and its worker thread waited forever — fixed
+- A second UpRoot window (only when the first one doesn't answer) no longer fights the first one for the request pipe and fills the log; the pipe never joins one of the same name created by another program
+
 ## New in 2.8 — "Who is using it?" and the Explorer menu
 - **Lock finder**: shows which programs keep a file or folder locked ("The file is open in another program") and frees it:
   - finds them three ways: Windows Restart Manager, a scan of every open file handle of every program (also folder handles, e.g. a console whose current folder it is), and programs running from that file / folder
